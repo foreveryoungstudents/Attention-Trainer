@@ -101,7 +101,7 @@ function loadTask() {
   document.getElementById('task-area').innerHTML = '';
 
   const tp = STATE.curTask.type;
-  const noAutoTimer = ['tongue','schulte','memory','text_recall','diff','bihem_match','anagram','grid_memory','snowball','bihem_rhythm'];
+  const noAutoTimer = ['tongue','schulte','memory','text_recall','diff','bihem_match','anagram','grid_memory','snowball','bihem_rhythm','recall_prev'];
 
   if      (tp === 'schulte')     renderSchulte();
   else if (tp === 'memory')      renderMem1();
@@ -113,6 +113,7 @@ function loadTask() {
   else if (tp === 'grid_memory') renderGridMemory();
   else if (tp === 'snowball')    renderSnowball();
   else if (tp === 'bihem_rhythm') renderBihemRhythm();
+  else if (tp === 'recall_prev') renderRecallPrev();
   else if (tp === 'speech_odd')  renderExc();
   else if (tp === 'except')      renderExc();
   else                           renderStd();
