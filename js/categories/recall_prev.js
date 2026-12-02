@@ -74,8 +74,7 @@ const RP_CSS = `
     border-radius:var(--radius-lg); transition:border-color .15s;
     min-height:clamp(210px, 38vh, 440px); min-height:clamp(210px, 38dvh, 440px); }
   .rp-stage.good, .rp-stage.miss, .rp-stage.err { border-color:var(--rp-c);
-    box-shadow:inset 0 0 0 8px var(--rp-c), 0 0 28px color-mix(in srgb, var(--rp-c) 60%, transparent);
-    background:color-mix(in srgb, var(--rp-c) 16%, var(--surface)); }
+    box-shadow:0 0 0 2px var(--rp-c), 0 0 14px color-mix(in srgb, var(--rp-c) 45%, transparent); }
   .rp-stage.good { --rp-c:var(--rp-good); }
   .rp-stage.miss { --rp-c:var(--rp-skip); }
   .rp-stage.err  { --rp-c:var(--rp-bad); }
@@ -233,12 +232,17 @@ function renderRecallPrev() {
     tm = setTimeout(end, ms);
   }
 
+  /* Рамка реагирует сразу на нажатие: зелёная — нужное нажатие, красная — лишнее.
+     Жёлтая (пропуск) появляется в конце показа. Если нажимать не требовалось и не нажали — рамка не горит. */
+  function setFrame(c) { $('rp-stage').className = 'rp-stage' + (c ? ' ' + c : ''); }
+
   function press(i) {
-    if (!running || locked) return;
+    if (!running || locked || pressed.has(i)) return;     // каждое нажатие засчитывается один раз
     if (rt === null) rt = performance.now() - t0;
-    if (single) { pressed.add(i); btns[i].classList.add('sel'); return; }
-    if (pressed.has(i)) { pressed.delete(i); btns[i].classList.remove('sel'); }
-    else { pressed.add(i); btns[i].classList.add('sel'); }
+    pressed.add(i); btns[i].classList.add('sel');
+    if (trial < L.warm) return;                            // на первых показах отвечать ещё не нужно
+    if (!need.has(i)) setFrame('err');
+    else if (!$('rp-stage').classList.contains('err')) setFrame('good');
   }
 
   function end() {
@@ -258,7 +262,7 @@ function renderRecallPrev() {
       if (rt !== null && pressed.size) st.rts.push(rt);
       if (good) { st.ok++; st.streak++; } else { st.streak = 0; }
       /* рамка: зелёная — верно, жёлтая — пропуск, красная — неверно (любое лишнее нажатие) */
-      $('rp-stage').className = 'rp-stage ' + (wrong ? 'err' : missed ? 'miss' : 'good');
+      setFrame(wrong ? 'err' : missed ? 'miss' : pressed.size ? 'good' : '');   // без действия и без ошибки рамка не горит
       if (auto.checked) {
         ms = clamp(ms + (good ? (st.streak && st.streak % 5 === 0 ? -RP_STEP : 0) : RP_STEP), RP_MS_MIN, RP_MS_MAX);
         showMs();
