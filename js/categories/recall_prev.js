@@ -15,6 +15,10 @@
 
 const RP_SERIES  = 20;          // показов в одной карточке
 const RP_PASS    = 0.8;         // доля верных показов, чтобы карточка засчиталась
+const RP_MS_MIN  = 1500;        // самый быстрый ритм, мс на фигуру (быстрее не бывает)
+const RP_MS_MAX  = 6000;        // самый медленный ритм
+const RP_STEP    = 250;         // шаг ползунка и режима «авто»
+const RP_GAP     = 350;         // пустая пауза между фигурами, чтобы одинаковые подряд были видны
 const RP_KEY     = 'attn_recallprev_v1';
 const RP_PALETTE = ['#d63031', '#2e6fdb', '#1e9e5a', '#e6a817'];   // красный, синий, зелёный, жёлтый
 const RP_CNAMES  = ['красный', 'синий', 'зелёный', 'жёлтый'];
@@ -29,16 +33,16 @@ const RP_PATHS = {
 
 /* t: 'c' цвет, 's' форма; k: на сколько показов назад смотрим */
 const RP_LEVELS = {
-  1: { title: 'цвет · 1 назад',   ms: 1800, warm: 1,
+  1: { title: 'цвет · 1 назад',   ms: 3000, warm: 1,
        rule: 'Если цвет фигуры совпал с цветом предыдущей — жми кнопку. Форма не важна.',
        spec: [{ t: 'c', k: 1, label: 'Цвет совпал с 1 назад' }] },
-  2: { title: 'форма · 2 назад',  ms: 2000, warm: 2,
+  2: { title: 'форма · 2 назад',  ms: 3000, warm: 2,
        rule: 'Если форма совпала со второй назад — жми кнопку. Цвет не важен.',
        spec: [{ t: 's', k: 2, label: 'Форма совпала с 2 назад' }] },
-  3: { title: 'цвет и форма · 1 назад', ms: 2000, warm: 1,
+  3: { title: 'цвет и форма · 1 назад', ms: 3000, warm: 1,
        rule: 'Сравнивай с предыдущей фигурой. Жми ЦВЕТ, ФОРМА или обе, если совпало.',
        spec: [{ t: 'c', k: 1, label: 'ЦВЕТ' }, { t: 's', k: 1, label: 'ФОРМА' }] },
-  4: { title: 'цвет и форма · 2 назад', ms: 2300, warm: 2,
+  4: { title: 'цвет и форма · 2 назад', ms: 3500, warm: 2,
        rule: 'Сравнивай со второй назад. Жми ЦВЕТ, ФОРМА или обе, если совпало.',
        spec: [{ t: 'c', k: 2, label: 'ЦВЕТ' }, { t: 's', k: 2, label: 'ФОРМА' }] },
 };
@@ -120,7 +124,7 @@ function renderRecallPrev() {
   prefs.ms = prefs.ms || {}; prefs.best = prefs.best || {};
   if (prefs.auto === undefined) prefs.auto = true;
 
-  let ms = prefs.ms[lv] || L.ms;
+  let ms = clamp(prefs.ms[lv] || L.ms, RP_MS_MIN, RP_MS_MAX);
   const token = ++RP_TOKEN;
   let hist = [], trial = 0, running = false, locked = false, tm = null;
   let cur = null, need = null, pressed = new Set(), t0 = 0, rt = null;
@@ -143,7 +147,7 @@ function renderRecallPrev() {
         ${L.spec.map((s, i) => `<button type="button" class="opt" data-i="${i}">${s.label}</button>`).join('')}
       </div>
       <div class="rp-ctl">
-        <label>Ритм <input type="range" id="rp-spd" min="600" max="3000" step="100"> <b id="rp-spdv"></b></label>
+        <label>Ритм <input type="range" id="rp-spd" min="${RP_MS_MIN}" max="${RP_MS_MAX}" step="${RP_STEP}"> <b id="rp-spdv"></b></label>
         <label><input type="checkbox" id="rp-auto"> авто</label>
       </div>
       <button type="button" class="btn-main" id="rp-go">Начать</button>
@@ -186,7 +190,9 @@ function renderRecallPrev() {
     const want = Math.random() < 0.35;
     let pool = all.filter(f => want ? f.m.size > 0 : f.m.size === 0);
     if (!pool.length) pool = all;
-    return pick(pool);
+    const last = hist[hist.length - 1];
+    const fresh = last ? pool.filter(f => !(f.c === last.c && f.s === last.s)) : pool;
+    return pick(fresh.length ? fresh : pool);
   }
 
   function start() {
@@ -215,6 +221,7 @@ function renderRecallPrev() {
     $('rp-stage').className = 'rp-stage';
     $('rp-fb').innerHTML = '';
     $('rp-shape').innerHTML = rpSvg(cur);
+    $('rp-shape').style.visibility = 'visible';
     $('rp-st').textContent = trial < L.warm
       ? 'Запоминай…'
       : `Показ ${trial - L.warm + 1} из ${RP_SERIES} · верно ${st.ok} · серия ${st.streak}`;
@@ -249,14 +256,15 @@ function renderRecallPrev() {
       if (good) { st.ok++; st.streak++; } else { st.streak = 0; }
       $('rp-stage').className = 'rp-stage ' + (good ? 'good' : 'err');
       if (auto.checked) {
-        ms = clamp(ms + (good ? (st.streak && st.streak % 5 === 0 ? -100 : 0) : 150), 600, 3000);
+        ms = clamp(ms + (good ? (st.streak && st.streak % 5 === 0 ? -RP_STEP : 0) : RP_STEP), RP_MS_MIN, RP_MS_MAX);
         showMs();
       }
       if (!good) showFb();
     }
     hist.push(cur); if (hist.length > 4) hist.shift();
     trial++;
-    tm = setTimeout(next, good ? 160 : 2300);
+    $('rp-shape').style.visibility = 'hidden';   // пауза между фигурами: одинаковые подряд не сливаются
+    tm = setTimeout(next, good ? RP_GAP : 2600);
   }
 
   function showFb() {
@@ -278,6 +286,7 @@ function renderRecallPrev() {
     if (isBest) prefs.best[lv] = acc;
     prefs.ms[lv] = ms; rpSave(prefs);
 
+    $('rp-shape').style.visibility = 'visible';
     $('rp-shape').innerHTML = `<div class="rp-big">${acc}%</div>`;
     $('rp-st').textContent = 'Серия завершена' + (isBest ? ' · новый рекорд!' : '');
     $('rp-stage').className = 'rp-stage';
