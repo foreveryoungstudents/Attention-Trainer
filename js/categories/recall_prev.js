@@ -15,10 +15,6 @@
 
 const RP_SERIES  = 20;          // показов в одной карточке
 const RP_PASS    = 0.8;         // доля верных показов, чтобы карточка засчиталась
-const RP_MS_MIN  = 1500;        // самый быстрый ритм, мс на фигуру (быстрее не бывает)
-const RP_MS_MAX  = 18000;       // самый медленный ритм (для тех, кому нужно совсем не спеша)
-const RP_STEP    = 250;         // шаг ползунка и режима «авто»
-const RP_GAP     = 500;         // минимальная пауза между фигурами: в ней загорается рамка (при медленном ритме пауза длиннее)
 const RP_KEY     = 'attn_recallprev_v1';
 const RP_PALETTE = ['#d63031', '#2e6fdb', '#1e9e5a', '#e6a817'];   // красный, синий, зелёный, жёлтый
 const RP_CNAMES  = ['красный', 'синий', 'зелёный', 'жёлтый'];
@@ -33,16 +29,16 @@ const RP_PATHS = {
 
 /* t: 'c' цвет, 's' форма; k: на сколько показов назад смотрим */
 const RP_LEVELS = {
-  1: { title: 'цвет · 1 назад',   ms: 3000, warm: 1,
+  1: { title: 'цвет · 1 назад',   ms: 1800, warm: 1,
        rule: 'Если цвет фигуры совпал с цветом предыдущей — жми кнопку. Форма не важна.',
        spec: [{ t: 'c', k: 1, label: 'Цвет совпал с 1 назад' }] },
-  2: { title: 'форма · 2 назад',  ms: 3000, warm: 2,
+  2: { title: 'форма · 2 назад',  ms: 2000, warm: 2,
        rule: 'Если форма совпала со второй назад — жми кнопку. Цвет не важен.',
        spec: [{ t: 's', k: 2, label: 'Форма совпала с 2 назад' }] },
-  3: { title: 'цвет и форма · 1 назад', ms: 3000, warm: 1,
+  3: { title: 'цвет и форма · 1 назад', ms: 2000, warm: 1,
        rule: 'Сравнивай с предыдущей фигурой. Жми ЦВЕТ, ФОРМА или обе, если совпало.',
        spec: [{ t: 'c', k: 1, label: 'ЦВЕТ' }, { t: 's', k: 1, label: 'ФОРМА' }] },
-  4: { title: 'цвет и форма · 2 назад', ms: 3500, warm: 2,
+  4: { title: 'цвет и форма · 2 назад', ms: 2300, warm: 2,
        rule: 'Сравнивай со второй назад. Жми ЦВЕТ, ФОРМА или обе, если совпало.',
        spec: [{ t: 'c', k: 2, label: 'ЦВЕТ' }, { t: 's', k: 2, label: 'ФОРМА' }] },
 };
@@ -62,42 +58,32 @@ function rpSave(p) { try { localStorage.setItem(RP_KEY, JSON.stringify(p)); } ca
 
 /* ── Стили (один блок, цвета из переменных приложения) ── */
 const RP_CSS = `
-  /* Адаптивные размеры: подгоняются под ширину и высоту окна (телефон, ноутбук, большой монитор) */
-  .rp-wrap { --rp-w: min(100%, 640px); --rp-fs: clamp(16px, 1.2vw + 11px, 22px);
-    display:flex; flex-direction:column; align-items:center; gap:clamp(10px, 2vh, 18px); text-align:center; width:100%; }
-  .rp-info { font-size:calc(var(--rp-fs) - 2px); color:var(--text3); }
-  .rp-rule { font-size:var(--rp-fs); line-height:1.4; color:var(--text2); max-width:var(--rp-w); }
-  .rp-stage { position:relative; width:var(--rp-w); padding:clamp(12px, 2.5vh, 24px); display:flex; flex-direction:column;
+  .rp-wrap { display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; }
+  .rp-info { font-size:13px; color:var(--text3); }
+  .rp-rule { font-size:15px; color:var(--text2); max-width:420px; }
+  .rp-stage { position:relative; width:100%; max-width:360px; min-height:220px; padding:14px; display:flex; flex-direction:column;
     align-items:center; justify-content:center; background:var(--surface); border:2px solid var(--border);
-    border-radius:var(--radius-lg); transition:border-color .15s;
-    min-height:clamp(210px, 38vh, 440px); min-height:clamp(210px, 38dvh, 440px); }
+    border-radius:var(--radius-lg); transition:border-color .15s; }
   .rp-stage.good { border-color:var(--green-bd); }
   .rp-stage.err  { border-color:var(--red-bd); }
-  .rp-shape svg { display:block; width:clamp(110px, min(26vh, 46vw), 280px); height:clamp(110px, min(26vh, 46vw), 280px);
-    width:clamp(110px, min(26dvh, 46vw), 280px); height:clamp(110px, min(26dvh, 46vw), 280px); }
-  .rp-stage .rp-info { margin-top:clamp(6px, 1.5vh, 14px); font-size:var(--rp-fs); }
-  .rp-fb { min-height:1.4em; margin-top:8px; font-size:var(--rp-fs); font-weight:600; color:var(--text); }
-  .rp-fb .row { display:flex; gap:10px; align-items:center; justify-content:center; margin-top:8px; font-weight:400;
-    color:var(--text2); flex-wrap:wrap; font-size:calc(var(--rp-fs) - 1px); }
-  .rp-fb svg { width:clamp(34px, 6vh, 52px); height:clamp(34px, 6vh, 52px); }
-  .rp-btns { display:grid; gap:clamp(8px, 1.6vh, 14px); width:var(--rp-w); grid-template-columns:1fr; }
+  .rp-shape svg { width:110px; height:110px; display:block; }
+  .rp-fb { min-height:22px; margin-top:8px; font-size:14px; font-weight:600; color:var(--text); }
+  .rp-fb .row { display:flex; gap:8px; align-items:center; justify-content:center; margin-top:6px; font-weight:400; color:var(--text2); flex-wrap:wrap; }
+  .rp-fb svg { width:32px; height:32px; }
+  .rp-btns { display:grid; gap:10px; width:100%; max-width:420px; grid-template-columns:1fr; }
   .rp-btns.c2 { grid-template-columns:1fr 1fr; }
-  .rp-btns .opt { width:100%; padding:clamp(16px, 3vh, 28px) 10px; text-align:center; font-size:clamp(18px, 1.6vw + 12px, 26px); font-weight:600; }
+  .rp-btns .opt { width:100%; padding:16px 8px; text-align:center; }
   .rp-btns .opt.sel  { border-color:var(--blue-bd);  background:var(--blue-bg);  color:var(--blue); }
   .rp-btns .opt.ok   { border-color:var(--green-bd); background:var(--green-bg); color:var(--green); }
   .rp-btns .opt.no   { border-color:var(--red-bd);   background:var(--red-bg);   color:var(--red); }
   .rp-btns .opt.miss { border-color:var(--green-bd); background:var(--green-bg); color:var(--green); border-style:dashed; }
-  .rp-ctl { display:flex; gap:12px 22px; align-items:center; justify-content:center; flex-wrap:wrap; font-size:var(--rp-fs); color:var(--text3); }
-  .rp-ctl label { display:inline-flex; align-items:center; gap:10px; }
-  .rp-ctl input[type=range] { width:clamp(150px, 34vw, 280px); accent-color:var(--blue-bd); }
-  .rp-ctl input[type=checkbox] { width:1.2em; height:1.2em; accent-color:var(--blue-bd); }
-  .rp-end { font-size:calc(var(--rp-fs) - 3px); }
-  .rp-ctl b { color:var(--text); min-width:3.2em; text-align:left; }
-  .rp-wrap .btn-main { width:var(--rp-w); padding:clamp(14px, 2.4vh, 22px) 20px; font-size:clamp(18px, 1.4vw + 12px, 24px); }
-  .rp-sum { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; width:min(100%, 440px); margin-top:10px; }
-  .rp-sum div { background:var(--surface2); border-radius:var(--radius); padding:10px; font-size:calc(var(--rp-fs) - 2px); color:var(--text3); }
-  .rp-sum b { display:block; font-size:calc(var(--rp-fs) + 6px); color:var(--text); }
-  .rp-big { font-size:clamp(52px, 12vh, 96px); font-weight:800; letter-spacing:-.03em; color:var(--title); }`;
+  .rp-ctl { display:flex; gap:14px; align-items:center; justify-content:center; flex-wrap:wrap; font-size:13px; color:var(--text3); }
+  .rp-ctl input[type=range] { width:150px; accent-color:var(--blue-bd); vertical-align:middle; }
+  .rp-ctl b { color:var(--text); min-width:44px; display:inline-block; }
+  .rp-sum { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; width:100%; max-width:340px; margin-top:10px; }
+  .rp-sum div { background:var(--surface2); border-radius:var(--radius); padding:8px; font-size:13px; color:var(--text3); }
+  .rp-sum b { display:block; font-size:19px; color:var(--text); }
+  .rp-big { font-size:44px; font-weight:800; letter-spacing:-.03em; color:var(--title); }`;
 
 function rpInstallStyles() {
   if (document.getElementById('rp-style')) return;
@@ -117,15 +103,13 @@ let RP_KEYS_BOUND = false;
 
 function renderRecallPrev() {
   rpInstallStyles();
-  const tb0 = document.getElementById('tbar');
-  if (tb0) { tb0.style.transition = ''; tb0.style.width = '100%'; }
   const lv = STATE.curTask.level || getLvl().id;
   const L = RP_LEVELS[lv];
   const prefs = rpLoad();
   prefs.ms = prefs.ms || {}; prefs.best = prefs.best || {};
   if (prefs.auto === undefined) prefs.auto = true;
 
-  let ms = clamp(prefs.ms[lv] || L.ms, RP_MS_MIN, RP_MS_MAX);
+  let ms = prefs.ms[lv] || L.ms;
   const token = ++RP_TOKEN;
   let hist = [], trial = 0, running = false, locked = false, tm = null;
   let cur = null, need = null, pressed = new Set(), t0 = 0, rt = null;
@@ -148,23 +132,21 @@ function renderRecallPrev() {
         ${L.spec.map((s, i) => `<button type="button" class="opt" data-i="${i}">${s.label}</button>`).join('')}
       </div>
       <div class="rp-ctl">
-        <label>Темп <span class="rp-end">медленно</span><input type="range" id="rp-spd" min="${RP_MS_MIN}" max="${RP_MS_MAX}" step="${RP_STEP}" aria-label="Темп: слева медленно, справа быстро"><span class="rp-end">быстро</span> <b id="rp-spdv"></b></label>
+        <label>Ритм <input type="range" id="rp-spd" min="600" max="3000" step="100"> <b id="rp-spdv"></b></label>
         <label><input type="checkbox" id="rp-auto"> авто</label>
       </div>
       <button type="button" class="btn-main" id="rp-go">Начать</button>
     </div>`;
 
   const spd = $('rp-spd'), auto = $('rp-auto');
-  /* Ползунок = темп: влево медленнее, вправо быстрее (значение развёрнуто относительно времени показа) */
-  const showMs = () => { spd.value = RP_MS_MIN + RP_MS_MAX - ms; $('rp-spdv').textContent = (ms / 1000).toFixed(1) + ' с'; };
+  const showMs = () => { spd.value = ms; $('rp-spdv').textContent = (ms / 1000).toFixed(1) + ' с'; };
   showMs(); auto.checked = !!prefs.auto;
-  spd.oninput = () => { ms = RP_MS_MIN + RP_MS_MAX - +spd.value; showMs(); };
+  spd.oninput = () => { ms = +spd.value; showMs(); };
   auto.onchange = () => { prefs.auto = auto.checked; rpSave(prefs); };
 
   const btns = [...document.querySelectorAll('#rp-btns .opt')];
   btns.forEach((b, i) => b.onclick = () => press(i));
   $('rp-go').onclick = start;
-
 
   if (!RP_KEYS_BOUND) {
     RP_KEYS_BOUND = true;
@@ -192,9 +174,7 @@ function renderRecallPrev() {
     const want = Math.random() < 0.35;
     let pool = all.filter(f => want ? f.m.size > 0 : f.m.size === 0);
     if (!pool.length) pool = all;
-    const last = hist[hist.length - 1];
-    const fresh = last ? pool.filter(f => !(f.c === last.c && f.s === last.s)) : pool;
-    return pick(fresh.length ? fresh : pool);
+    return pick(pool);
   }
 
   function start() {
@@ -223,8 +203,9 @@ function renderRecallPrev() {
     $('rp-stage').className = 'rp-stage';
     $('rp-fb').innerHTML = '';
     $('rp-shape').innerHTML = rpSvg(cur);
-    $('rp-shape').style.visibility = 'visible';
-    $('rp-st').textContent = '';          // в рабочей области во время серии текста нет
+    $('rp-st').textContent = trial < L.warm
+      ? 'Запоминай…'
+      : `Показ ${trial - L.warm + 1} из ${RP_SERIES} · верно ${st.ok} · серия ${st.streak}`;
     bar(ms);
     t0 = performance.now();
     tm = setTimeout(end, ms);
@@ -256,14 +237,25 @@ function renderRecallPrev() {
       if (good) { st.ok++; st.streak++; } else { st.streak = 0; }
       $('rp-stage').className = 'rp-stage ' + (good ? 'good' : 'err');
       if (auto.checked) {
-        ms = clamp(ms + (good ? (st.streak && st.streak % 5 === 0 ? -RP_STEP : 0) : RP_STEP), RP_MS_MIN, RP_MS_MAX);
+        ms = clamp(ms + (good ? (st.streak && st.streak % 5 === 0 ? -100 : 0) : 150), 600, 3000);
         showMs();
       }
+      if (!good) showFb();
     }
     hist.push(cur); if (hist.length > 4) hist.shift();
     trial++;
-    $('rp-shape').style.visibility = 'hidden';   // пауза между фигурами: одинаковые подряд не сливаются
-    tm = setTimeout(next, clamp(ms * 0.15, RP_GAP, 1800));   // пауза: фигуры нет, рамка горит зелёным (верно) или красным (неверно)
+    tm = setTimeout(next, good ? 160 : 2300);
+  }
+
+  function showFb() {
+    let h;
+    if (!need.size) h = 'Совпадений не было';
+    else h = 'Нужно было нажать:' + [...need].map(i => {
+      const s = L.spec[i], ref = hist[hist.length - s.k];
+      const what = s.t === 'c' ? 'цвет совпал' : 'форма совпала';
+      return `<div class="row">${rpSvg(ref)}<span>${what} с ${s.k} назад</span>${rpSvg(cur)}</div>`;
+    }).join('');
+    $('rp-fb').innerHTML = h;
   }
 
   function finish() {
@@ -274,7 +266,6 @@ function renderRecallPrev() {
     if (isBest) prefs.best[lv] = acc;
     prefs.ms[lv] = ms; rpSave(prefs);
 
-    $('rp-shape').style.visibility = 'visible';
     $('rp-shape').innerHTML = `<div class="rp-big">${acc}%</div>`;
     $('rp-st').textContent = 'Серия завершена' + (isBest ? ' · новый рекорд!' : '');
     $('rp-stage').className = 'rp-stage';
