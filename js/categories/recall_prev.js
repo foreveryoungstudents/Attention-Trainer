@@ -15,8 +15,8 @@
 
 const RP_SERIES  = 20;          // показов в одной карточке
 const RP_PASS    = 0.8;         // доля верных показов, чтобы карточка засчиталась
-const RP_MS_MIN  = 1500;        // самый быстрый ритм, мс на фигуру (быстрее не бывает)
-const RP_MS_MAX  = 18000;       // самый медленный ритм (для тех, кому нужно совсем не спеша)
+const RP_MS_MIN  = 500;         // самый быстрый темп: 0,5 с на фигуру
+const RP_MS_MAX  = 4000;        // самый медленный темп: 4 с на фигуру
 const RP_STEP    = 250;         // шаг ползунка и режима «авто»
 const RP_GAP     = 500;         // минимальная пауза между фигурами: в ней загорается рамка (при медленном ритме пауза длиннее)
 const RP_KEY     = 'attn_recallprev_v1';
@@ -65,16 +65,16 @@ const RP_CSS = `
   /* Адаптивные размеры: подгоняются под ширину и высоту окна (телефон, ноутбук, большой монитор) */
   /* цвета рамки (одно место): верно / пропуск / неверно */
   .rp-wrap { --rp-good:#2e9e5b; --rp-skip:#f2b01e; --rp-bad:#d63031;
-    --rp-w: min(100%, 640px); --rp-fs: clamp(16px, 1.2vw + 11px, 22px);
+    --rp-w: min(100%, 640px); --rp-fs: clamp(16px, .4vw + 13px, 19px);
     display:flex; flex-direction:column; align-items:center; gap:clamp(10px, 2vh, 18px); text-align:center; width:100%; }
-  .rp-info { font-size:calc(var(--rp-fs) - 2px); color:var(--text3); }
+  .rp-info { font-size:var(--rp-fs); color:var(--text3); }
   .rp-rule { font-size:var(--rp-fs); line-height:1.4; color:var(--text2); max-width:var(--rp-w); }
   .rp-stage { position:relative; width:var(--rp-w); padding:clamp(12px, 2.5vh, 24px); display:flex; flex-direction:column;
     align-items:center; justify-content:center; background:var(--surface); border:2px solid var(--border);
     border-radius:var(--radius-lg); transition:border-color .15s;
     min-height:clamp(210px, 38vh, 440px); min-height:clamp(210px, 38dvh, 440px); }
   .rp-stage.good, .rp-stage.miss, .rp-stage.err { border-color:var(--rp-c);
-    box-shadow:0 0 0 2px var(--rp-c), 0 0 14px color-mix(in srgb, var(--rp-c) 45%, transparent); }
+    box-shadow:0 0 10px color-mix(in srgb, var(--rp-c) 40%, transparent); }
   .rp-stage.good { --rp-c:var(--rp-good); }
   .rp-stage.miss { --rp-c:var(--rp-skip); }
   .rp-stage.err  { --rp-c:var(--rp-bad); }
@@ -83,22 +83,22 @@ const RP_CSS = `
   .rp-stage .rp-info { margin-top:clamp(6px, 1.5vh, 14px); font-size:var(--rp-fs); }
   .rp-fb { min-height:1.4em; margin-top:8px; font-size:var(--rp-fs); font-weight:600; color:var(--text); }
   .rp-fb .row { display:flex; gap:10px; align-items:center; justify-content:center; margin-top:8px; font-weight:400;
-    color:var(--text2); flex-wrap:wrap; font-size:calc(var(--rp-fs) - 1px); }
+    color:var(--text2); flex-wrap:wrap; font-size:var(--rp-fs); }
   .rp-fb svg { width:clamp(34px, 6vh, 52px); height:clamp(34px, 6vh, 52px); }
   .rp-btns { display:grid; gap:clamp(8px, 1.6vh, 14px); width:var(--rp-w); grid-template-columns:1fr; }
   .rp-btns.c2 { grid-template-columns:1fr 1fr; }
-  .rp-btns .opt { width:100%; padding:clamp(16px, 3vh, 28px) 10px; text-align:center; font-size:clamp(18px, 1.6vw + 12px, 26px); font-weight:600; }
+  .rp-btns .opt { width:100%; padding:clamp(16px, 3vh, 28px) 10px; text-align:center; font-size:var(--rp-fs); font-weight:400; }
   .rp-btns .opt.sel  { border-color:var(--blue-bd); background:var(--blue-bg); color:var(--blue); box-shadow:inset 0 0 0 2px var(--blue-bd); transform:scale(.97); }   /* реакция на нажатие: цвета темы */
   .rp-ctl { display:flex; gap:12px 22px; align-items:center; justify-content:center; flex-wrap:wrap; font-size:var(--rp-fs); color:var(--text3); }
   .rp-ctl label { display:inline-flex; align-items:center; gap:10px; }
   .rp-ctl input[type=range] { width:clamp(150px, 34vw, 280px); accent-color:var(--blue-bd); }
   .rp-ctl input[type=checkbox] { width:1.2em; height:1.2em; accent-color:var(--blue-bd); }
-  .rp-end { font-size:calc(var(--rp-fs) - 3px); }
+  .rp-end { font-size:var(--rp-fs); }
   .rp-ctl b { color:var(--text); min-width:3.2em; text-align:left; }
-  .rp-wrap .btn-main { width:var(--rp-w); padding:clamp(14px, 2.4vh, 22px) 20px; font-size:clamp(18px, 1.4vw + 12px, 24px); }
+  .rp-wrap .btn-main { width:var(--rp-w); padding:clamp(14px, 2.4vh, 22px) 20px; font-size:var(--rp-fs); font-weight:400; }
   .rp-sum { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; width:min(100%, 440px); margin-top:10px; }
-  .rp-sum div { background:var(--surface2); border-radius:var(--radius); padding:10px; font-size:calc(var(--rp-fs) - 2px); color:var(--text3); }
-  .rp-sum b { display:block; font-size:calc(var(--rp-fs) + 6px); color:var(--text); }
+  .rp-sum div { background:var(--surface2); border-radius:var(--radius); padding:10px; font-size:var(--rp-fs); color:var(--text3); }
+  .rp-sum b { display:block; font-size:var(--rp-fs); font-weight:700; color:var(--text); }
   .rp-big { font-size:clamp(52px, 12vh, 96px); font-weight:800; letter-spacing:-.03em; color:var(--title); }`;
 
 function rpInstallStyles() {
@@ -139,7 +139,7 @@ function renderRecallPrev() {
 
   $('task-area').innerHTML = `
     <div class="rp-wrap" id="rp">
-      <div class="rp-info">Уровень ${lv} · ${L.title}${prefs.best[lv] != null ? ' · рекорд: ' + prefs.best[lv] + '%' : ''}</div>
+      <div class="rp-info">Уровень ${lv} · ${L.title}</div>
       <div class="rp-rule">${L.rule}</div>
       <div class="rp-stage" id="rp-stage">
         <div class="rp-shape" id="rp-shape"></div>
@@ -284,7 +284,7 @@ function renderRecallPrev() {
 
     $('rp-shape').style.visibility = 'visible';
     $('rp-shape').innerHTML = `<div class="rp-big">${acc}%</div>`;
-    $('rp-st').textContent = 'Серия завершена' + (isBest ? ' · новый рекорд!' : '');
+    $('rp-st').textContent = 'Серия завершена';
     $('rp-stage').className = 'rp-stage';
     $('rp-fb').innerHTML = `<div class="rp-sum" style="margin:6px auto 0">
       <div><b>${st.hit}</b>попаданий</div><div><b>${st.miss}</b>пропусков</div>
