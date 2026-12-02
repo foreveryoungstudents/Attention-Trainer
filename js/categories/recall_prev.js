@@ -88,7 +88,7 @@ const RP_CSS = `
   .rp-btns { display:grid; gap:clamp(8px, 1.6vh, 14px); width:var(--rp-w); grid-template-columns:1fr; }
   .rp-btns.c2 { grid-template-columns:1fr 1fr; }
   .rp-btns .opt { width:100%; padding:clamp(16px, 3vh, 28px) 10px; text-align:center; font-size:clamp(18px, 1.6vw + 12px, 26px); font-weight:600; }
-  .rp-btns .opt.sel  { border-color:var(--text); background:var(--surface2); box-shadow:inset 0 0 0 2px var(--text); transform:scale(.97); }   /* реакция на нажатие без цвета */
+  .rp-btns .opt.sel  { border-color:var(--blue-bd); background:var(--blue-bg); color:var(--blue); box-shadow:inset 0 0 0 2px var(--blue-bd); transform:scale(.97); }   /* реакция на нажатие: цвета темы */
   .rp-ctl { display:flex; gap:12px 22px; align-items:center; justify-content:center; flex-wrap:wrap; font-size:var(--rp-fs); color:var(--text3); }
   .rp-ctl label { display:inline-flex; align-items:center; gap:10px; }
   .rp-ctl input[type=range] { width:clamp(150px, 34vw, 280px); accent-color:var(--blue-bd); }
