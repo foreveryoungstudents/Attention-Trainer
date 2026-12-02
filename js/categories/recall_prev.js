@@ -18,7 +18,7 @@ const RP_PASS    = 0.8;         // доля верных показов, что�
 const RP_MS_MIN  = 1500;        // самый быстрый ритм, мс на фигуру (быстрее не бывает)
 const RP_MS_MAX  = 18000;       // самый медленный ритм (для тех, кому нужно совсем не спеша)
 const RP_STEP    = 250;         // шаг ползунка и режима «авто»
-const RP_GAP     = 350;         // минимальная пауза между фигурами (при медленном ритме растёт, см. gapFor)
+const RP_GAP     = 500;         // минимальная пауза между фигурами: в ней загорается рамка (при медленном ритме пауза длиннее)
 const RP_KEY     = 'attn_recallprev_v1';
 const RP_PALETTE = ['#d63031', '#2e6fdb', '#1e9e5a', '#e6a817'];   // красный, синий, зелёный, жёлтый
 const RP_CNAMES  = ['красный', 'синий', 'зелёный', 'жёлтый'];
@@ -224,9 +224,7 @@ function renderRecallPrev() {
     $('rp-fb').innerHTML = '';
     $('rp-shape').innerHTML = rpSvg(cur);
     $('rp-shape').style.visibility = 'visible';
-    $('rp-st').textContent = trial < L.warm
-      ? 'Запоминай…'
-      : `Показ ${trial - L.warm + 1} из ${RP_SERIES} · верно ${st.ok} · серия ${st.streak}`;
+    $('rp-st').textContent = '';          // в рабочей области во время серии текста нет
     bar(ms);
     t0 = performance.now();
     tm = setTimeout(end, ms);
@@ -261,23 +259,11 @@ function renderRecallPrev() {
         ms = clamp(ms + (good ? (st.streak && st.streak % 5 === 0 ? -RP_STEP : 0) : RP_STEP), RP_MS_MIN, RP_MS_MAX);
         showMs();
       }
-      if (!good) showFb();
     }
     hist.push(cur); if (hist.length > 4) hist.shift();
     trial++;
     $('rp-shape').style.visibility = 'hidden';   // пауза между фигурами: одинаковые подряд не сливаются
-    tm = setTimeout(next, good ? clamp(ms * 0.12, RP_GAP, 1500) : clamp(ms * 0.6, 2600, 8000));   // при медленном ритме и пауза, и время на разбор ошибки длиннее
-  }
-
-  function showFb() {
-    let h;
-    if (!need.size) h = 'Совпадений не было';
-    else h = 'Нужно было нажать:' + [...need].map(i => {
-      const s = L.spec[i], ref = hist[hist.length - s.k];
-      const what = s.t === 'c' ? 'цвет совпал' : 'форма совпала';
-      return `<div class="row">${rpSvg(ref)}<span>${what} с ${s.k} назад</span>${rpSvg(cur)}</div>`;
-    }).join('');
-    $('rp-fb').innerHTML = h;
+    tm = setTimeout(next, clamp(ms * 0.15, RP_GAP, 1800));   // пауза: фигуры нет, рамка горит зелёным (верно) или красным (неверно)
   }
 
   function finish() {
