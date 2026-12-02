@@ -63,7 +63,9 @@ function rpSave(p) { try { localStorage.setItem(RP_KEY, JSON.stringify(p)); } ca
 /* ── Стили (один блок, цвета из переменных приложения) ── */
 const RP_CSS = `
   /* Адаптивные размеры: подгоняются под ширину и высоту окна (телефон, ноутбук, большой монитор) */
-  .rp-wrap { --rp-w: min(100%, 640px); --rp-fs: clamp(16px, 1.2vw + 11px, 22px);
+  /* цвета рамки (одно место): верно / пропуск / неверно */
+  .rp-wrap { --rp-good:#2e9e5b; --rp-skip:#f2b01e; --rp-bad:#d63031;
+    --rp-w: min(100%, 640px); --rp-fs: clamp(16px, 1.2vw + 11px, 22px);
     display:flex; flex-direction:column; align-items:center; gap:clamp(10px, 2vh, 18px); text-align:center; width:100%; }
   .rp-info { font-size:calc(var(--rp-fs) - 2px); color:var(--text3); }
   .rp-rule { font-size:var(--rp-fs); line-height:1.4; color:var(--text2); max-width:var(--rp-w); }
@@ -71,8 +73,12 @@ const RP_CSS = `
     align-items:center; justify-content:center; background:var(--surface); border:2px solid var(--border);
     border-radius:var(--radius-lg); transition:border-color .15s;
     min-height:clamp(210px, 38vh, 440px); min-height:clamp(210px, 38dvh, 440px); }
-  .rp-stage.good { border-color:var(--green-bd); }
-  .rp-stage.err  { border-color:var(--red-bd); }
+  .rp-stage.good, .rp-stage.miss, .rp-stage.err { border-color:var(--rp-c);
+    box-shadow:inset 0 0 0 8px var(--rp-c), 0 0 28px color-mix(in srgb, var(--rp-c) 60%, transparent);
+    background:color-mix(in srgb, var(--rp-c) 16%, var(--surface)); }
+  .rp-stage.good { --rp-c:var(--rp-good); }
+  .rp-stage.miss { --rp-c:var(--rp-skip); }
+  .rp-stage.err  { --rp-c:var(--rp-bad); }
   .rp-shape svg { display:block; width:clamp(110px, min(26vh, 46vw), 280px); height:clamp(110px, min(26vh, 46vw), 280px);
     width:clamp(110px, min(26dvh, 46vw), 280px); height:clamp(110px, min(26dvh, 46vw), 280px); }
   .rp-stage .rp-info { margin-top:clamp(6px, 1.5vh, 14px); font-size:var(--rp-fs); }
@@ -83,10 +89,7 @@ const RP_CSS = `
   .rp-btns { display:grid; gap:clamp(8px, 1.6vh, 14px); width:var(--rp-w); grid-template-columns:1fr; }
   .rp-btns.c2 { grid-template-columns:1fr 1fr; }
   .rp-btns .opt { width:100%; padding:clamp(16px, 3vh, 28px) 10px; text-align:center; font-size:clamp(18px, 1.6vw + 12px, 26px); font-weight:600; }
-  .rp-btns .opt.sel  { border-color:var(--blue-bd);  background:var(--blue-bg);  color:var(--blue); }
-  .rp-btns .opt.ok   { border-color:var(--green-bd); background:var(--green-bg); color:var(--green); }
-  .rp-btns .opt.no   { border-color:var(--red-bd);   background:var(--red-bg);   color:var(--red); }
-  .rp-btns .opt.miss { border-color:var(--green-bd); background:var(--green-bg); color:var(--green); border-style:dashed; }
+  .rp-btns .opt.sel  { border-color:var(--text); background:var(--surface2); box-shadow:inset 0 0 0 2px var(--text); transform:scale(.97); }   /* реакция на нажатие без цвета */
   .rp-ctl { display:flex; gap:12px 22px; align-items:center; justify-content:center; flex-wrap:wrap; font-size:var(--rp-fs); color:var(--text3); }
   .rp-ctl label { display:inline-flex; align-items:center; gap:10px; }
   .rp-ctl input[type=range] { width:clamp(150px, 34vw, 280px); accent-color:var(--blue-bd); }
@@ -242,19 +245,20 @@ function renderRecallPrev() {
     if (!alive()) return;
     locked = true;
     const warm = trial < L.warm;
-    let good = true;
+    let good = true, missed = false, wrong = false;
+    btns.forEach(b => b.className = 'opt');     // кнопки после показа не подсвечиваются
     if (!warm) {
       L.spec.forEach((s, i) => {
         const n = need.has(i), p = pressed.has(i);
-        if (n && p)       { st.hit++;  btns[i].className = 'opt ok'; }
-        else if (n)       { st.miss++; good = false; btns[i].className = 'opt miss'; }
-        else if (p)       { st.fa++;   good = false; btns[i].className = 'opt no'; }
-        else              { btns[i].className = 'opt'; }
+        if (n && p)       st.hit++;
+        else if (n)       { st.miss++; good = false; missed = true; }
+        else if (p)       { st.fa++;   good = false; wrong = true; }
       });
       st.sc++;
       if (rt !== null && pressed.size) st.rts.push(rt);
       if (good) { st.ok++; st.streak++; } else { st.streak = 0; }
-      $('rp-stage').className = 'rp-stage ' + (good ? 'good' : 'err');
+      /* рамка: зелёная — верно, жёлтая — пропуск, красная — неверно (любое лишнее нажатие) */
+      $('rp-stage').className = 'rp-stage ' + (wrong ? 'err' : missed ? 'miss' : 'good');
       if (auto.checked) {
         ms = clamp(ms + (good ? (st.streak && st.streak % 5 === 0 ? -RP_STEP : 0) : RP_STEP), RP_MS_MIN, RP_MS_MAX);
         showMs();
@@ -263,7 +267,7 @@ function renderRecallPrev() {
     hist.push(cur); if (hist.length > 4) hist.shift();
     trial++;
     $('rp-shape').style.visibility = 'hidden';   // пауза между фигурами: одинаковые подряд не сливаются
-    tm = setTimeout(next, clamp(ms * 0.15, RP_GAP, 1800));   // пауза: фигуры нет, рамка горит зелёным (верно) или красным (неверно)
+    tm = setTimeout(next, clamp(ms * 0.15, RP_GAP, 1800));   // пауза: фигуры нет, рамка горит зелёным, жёлтым или красным
   }
 
   function finish() {
