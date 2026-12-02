@@ -27,6 +27,10 @@ const STATE = {
   scOk: 0,
   scTot: 0,
   answered: false,
+  frozen: null,       // {ok,tot}: балл за задание уже получен, повторы после смены уровня его не меняют
+  baseOk: 0,          // счёт на момент начала текущего задания
+  baseTot: 0,
+  played: [],         // уровни заданий сессии (для итогового экрана)
   tim: null,
   timLeft: 30,
   timTotal: 30,
@@ -75,6 +79,7 @@ function updateBar(left, total) {
 
 /* ─── Score ─── */
 function updScore() {
+  if (STATE.frozen) { STATE.scOk = STATE.frozen.ok; STATE.scTot = STATE.frozen.tot; }
   document.getElementById('sc-ok').textContent = STATE.scOk;
   document.getElementById('sc-tot').textContent = STATE.scTot;
 }
