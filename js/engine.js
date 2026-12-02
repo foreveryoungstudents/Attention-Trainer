@@ -7,7 +7,9 @@ const CARDS_PER_SESSION = 5;
 
 /* ─── Level picker render ─── */
 function renderLevelPicker() {
-  document.getElementById('level-picker').innerHTML = LEVELS.map(l => `
+  const lp = document.getElementById('level-picker');
+  if (!lp) return;            // общий выбор уровня убран: уровень растёт по заданиям и меняется на карточке
+  lp.innerHTML = LEVELS.map(l => `
     <button class="lvl-btn${STATE.level === l.id ? ' active' : ''}" onclick="setLevel(${l.id})">
       <span class="lvl-dot lvl-${l.id}" aria-hidden="true"></span>
       <span class="lvl-label">${l.label}</span>
@@ -40,12 +42,12 @@ function renderGrid() {
    а не сразу выкидывает на экран результата. */
 function openCat(id) {
   STATE.sessCats = Array(CARDS_PER_SESSION).fill(CATS[id]);
-  STATE.sessIdx = 0; STATE.scOk = 0; STATE.scTot = 0;
+  STATE.sessIdx = 0; STATE.scOk = 0; STATE.scTot = 0; STATE.played = [];
   startSess();
 }
 
 /* ─── Random set: RANDOM_SET_SIZE заданий из разных разделов ───
-   Все задания идут на активном уровне (STATE.level),
+   Уровень по умолчанию растёт с номером задания (см. loadTask),
    категории не повторяются, пустые/несуществующие id пропускаются. */
 const RANDOM_SET_SIZE = 5;
 
@@ -67,7 +69,7 @@ function startRandom() {
 
   // берём ровно RANDOM_SET_SIZE разных разделов
   STATE.sessCats = shuffle(picks).slice(0, RANDOM_SET_SIZE);
-  STATE.sessIdx = 0; STATE.scOk = 0; STATE.scTot = 0;
+  STATE.sessIdx = 0; STATE.scOk = 0; STATE.scTot = 0; STATE.played = [];
   startSess();
 }
 
@@ -88,7 +90,42 @@ function setBadge() {
 }
 
 /* ─── Load next task ─── */
-function loadTask() {
+/* Правило сессии: 5 заданий, уровень по умолчанию растёт с номером задания
+   (1-е — Лёгкий, 2-е — Средний, 3-е — Сложный, 4-е и 5-е — Экстрем).
+   На любой карточке уровень можно сменить; задание, выполненное на любом уровне, = 1 звезда. */
+function defaultLevel() { return clamp(STATE.sessIdx + 1, 1, LEVELS.length); }
+
+function renderTaskLevels() {
+  const el = document.getElementById('task-lvl');
+  if (!el) return;
+  el.innerHTML = LEVELS.map(l => `
+    <button type="button" class="lvl-btn${STATE.level === l.id ? ' active' : ''}" onclick="setTaskLevel(${l.id})">
+      <span class="lvl-dot lvl-${l.id}" aria-hidden="true"></span>
+      <span class="lvl-label">${l.label}</span>
+    </button>`).join('');
+}
+
+/* Смена уровня на карточке: задание генерируется заново.
+   • если за это задание уже получена звезда — повторы счёт не меняют (freeze);
+   • если задание было провалено — неудачная попытка отменяется, звезду ещё можно заработать. */
+function setTaskLevel(id) {
+  if (STATE.level === id) return;
+  if (STATE.answered) {
+    if (STATE.scOk > STATE.baseOk) STATE.frozen = { ok: STATE.scOk, tot: STATE.scTot };
+    else { STATE.scOk = STATE.baseOk; STATE.scTot = STATE.baseTot; }
+  }
+  STATE.level = id;
+  stopTimer();
+  loadTask(true);
+  updScore();
+}
+
+function loadTask(keepScore) {
+  if (!keepScore) {
+    STATE.level = defaultLevel();
+    STATE.frozen = null;
+    STATE.baseOk = STATE.scOk; STATE.baseTot = STATE.scTot;
+  }
   STATE.answered = false;
   STATE.scratch = {};
   STATE.curTask = STATE.curCat.gen();
@@ -99,6 +136,7 @@ function loadTask() {
   document.getElementById('fb').style.display = 'none';
   document.getElementById('nxt-btn').style.display = 'none';
   document.getElementById('task-area').innerHTML = '';
+  renderTaskLevels();
 
   const tp = STATE.curTask.type;
   const noAutoTimer = ['tongue','schulte','memory','text_recall','diff','bihem_match','anagram','grid_memory','snowball','bihem_rhythm','recall_prev'];
@@ -124,6 +162,8 @@ function loadTask() {
 
 /* ─── Next task / advance ─── */
 function nextTask() {
+  STATE.played.push(STATE.level);
+  updScore();                 // применяет freeze, если он был
   STATE.sessIdx++;
   if (STATE.sessIdx < STATE.sessCats.length) {
     STATE.curCat = STATE.sessCats[STATE.sessIdx];
@@ -143,13 +183,13 @@ function showSummary() {
   const pct = STATE.scTot ? Math.round(STATE.scOk / STATE.scTot * 100) : 0;
   const starsFilled = STATE.scTot ? Math.round(STATE.scOk / STATE.scTot * 5) : 0;
   const stars = '★'.repeat(starsFilled) + '☆'.repeat(5 - starsFilled);
-  const lvl = getLvl();
+  const dots = STATE.played.map(id => `<span class="lvl-dot lvl-${id}" aria-hidden="true" title="${LEVELS[id - 1].label}"></span>`).join(' ');
   document.getElementById('task-area').innerHTML = `
     <div class="summary">
       <div class="summary-stars">${stars}</div>
       <div class="summary-score">${STATE.scOk} из ${STATE.scTot}</div>
       <div class="summary-sub">${pct}% верных ответов</div>
-      <div style="font-size:14px;color:var(--text3);margin-top:6px">Уровень: <span class="lvl-dot lvl-${lvl.id}" aria-hidden="true"></span> ${lvl.label}</div>
+      <div style="font-size:14px;color:var(--text3);margin-top:6px">Уровни заданий: ${dots}</div>
       <button class="next-btn" style="margin-top:1.5rem" onclick="closeModal()">Завершить</button>
     </div>`;
   document.getElementById('fb').style.display = 'none';
