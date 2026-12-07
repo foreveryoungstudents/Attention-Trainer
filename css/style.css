@@ -412,6 +412,9 @@ button { font-family: inherit; }
   --tg-muted: var(--text3);             /* подписи, счётчики, подсказки */
   --tg-line: var(--tr-line);            /* черта слева у текста */
   --tg-part-size: 30px;                 /* «часть» в снежном коме */
+  --tg-note-size: 15px;                 /* подписи, счётчики, подсказки */
+  --tg-msg-size: 17px;                  /* сообщения-обратная связь: «Записано», «Засчитано», итог метронома */
+  --tg-fb-size: 20px;                   /* «✓ Выполнено!» — общая строка обратной связи под заданием */
   /* цвета уровней (рамки клеток, точка и полоса метронома) — берутся из общих цветов уровней приложения */
   --tg-lvl-1: var(--lvl-1); --tg-lvl-2: var(--lvl-2); --tg-lvl-3: var(--lvl-3); --tg-lvl-4: var(--lvl-4);
   --tg-range: var(--btn-bg);            /* ползунки */
@@ -440,7 +443,7 @@ button { font-family: inherit; }
 .tg-root[data-lvl="3"] { --tg-lvl: var(--tg-lvl-3); }
 .tg-root[data-lvl="4"] { --tg-lvl: var(--tg-lvl-4); }
 .tg-title   { margin-bottom: .75rem; }
-.tg-muted   { font-size: 13px; color: var(--tg-muted); }
+.tg-muted   { font-size: var(--tg-note-size); color: var(--tg-muted); }
 .tg-hint    { margin: 6px 0 8px; text-align: center; }
 .tg-empty   { margin: 18px 0; text-align: center; }
 .tg-row     { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--tg-gap); margin: 8px 0; }
@@ -461,23 +464,27 @@ button { font-family: inherit; }
 .tg-cell.done { background: var(--tg-ok-bg); background: color-mix(in srgb, var(--tg-lvl) 20%, var(--surface)); color: var(--text); }
 .tg-grid    { display: grid; grid-template-columns: 1fr; gap: 8px; max-height: var(--tg-scroll-h); overflow-y: auto; margin-top: 8px; padding-right: 4px; }
 .tg-card    { padding: 10px 14px; font-size: 16px; line-height: 1.5; }
-.tg-num     { display: block; margin-bottom: 2px; font-family: 'Manrope', sans-serif; font-size: 12px; font-weight: 700; color: var(--tg-muted); }
+.tg-num     { display: block; margin-bottom: 2px; font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; color: var(--tg-muted); }
 
-/* текст скороговорки: слева, строфы сохраняются */
-.tg-text, .tg-full, .tg-card, .tg-frag { text-align: left; white-space: pre-line; font-family: var(--tg-font-read); line-height: var(--tg-read-lh); color: var(--tg-text); }
-.tg-text    { margin: 10px 0 14px; padding: 1.1rem 1.25rem; font-size: var(--tg-read-size); background: var(--tg-card-bg); border: 1px solid var(--tg-card-bd); border-left: 3px solid var(--tg-line); border-radius: var(--tg-radius); box-shadow: var(--shadow); }
-.tg-full    { border-left: 3px solid var(--tg-line); font-size: var(--tg-read-size); }
+/* текст скороговорки: БЛОК стоит по центру экрана, строки внутри выровнены по левому краю; строфы сохраняются */
+.tg-text, .tg-full, .tg-card, .tg-frag, .tg-poem, .tg-ft { white-space: pre-line; font-family: var(--tg-font-read); line-height: var(--tg-read-lh); color: var(--tg-text); }
+.tg-text, .tg-card, .tg-poem, .tg-ft { text-align: left; }
+.tg-text    { width: fit-content; max-width: 100%; margin: 10px auto 14px; padding: 1.1rem 1.25rem; font-size: var(--tg-read-size); background: var(--tg-card-bg); border: 1px solid var(--tg-card-bd); border-left: 3px solid var(--tg-line); border-radius: var(--tg-radius); box-shadow: var(--shadow); }
+.tg-full    { font-size: var(--tg-read-size); }              /* карточка (.task-vis) на всю ширину, текст — по центру */
 .tg-full.lg { font-size: calc(var(--tg-read-size) + 2px); }
-.tg-poem    { font-family: var(--tg-font-read); line-height: var(--tg-read-lh); }
+.tg-poem    { width: fit-content; max-width: 100%; margin: 0 auto; }
 .tg-scroll  { max-height: var(--tg-scroll-h); overflow-y: auto; margin: 10px 0; background: var(--tg-card-bg); border: 1px solid var(--tg-card-bd); border-radius: var(--tg-radius); }
-.tg-frag    { position: relative; padding: 10px 14px 10px 46px; font-size: var(--tg-read-size); border-bottom: 1px solid var(--tg-card-bd); }
+.tg-frag    { position: relative; padding: 10px 46px; text-align: center; font-size: var(--tg-read-size); border-bottom: 1px solid var(--tg-card-bd); }
 .tg-frag:last-child { border-bottom: none; }
-.tg-fnum    { position: absolute; left: 12px; top: 14px; font-family: 'Manrope', sans-serif; font-size: 12px; font-weight: 700; color: var(--tg-muted); }
+.tg-ft      { display: inline-block; max-width: 100%; }
+.tg-fnum    { position: absolute; left: 12px; top: 14px; font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; color: var(--tg-muted); }
 
 /* запись голоса, проверка речи, сравнение с прошлой попыткой */
 .tg-step    { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; font-weight: 600; color: var(--text); }
 .tg-mark    { display: inline-block; min-width: 1.2em; font-weight: 700; color: var(--tg-ok-fg); }
-.tg-recmsg  { min-height: 1.4em; margin: 6px 0; text-align: center; }
+.tg-recmsg  { min-height: 1.4em; margin: 6px 0; text-align: center; font-size: var(--tg-msg-size); color: var(--text2); }
+.tg-recmsg.ok { color: var(--tg-ok-fg); font-weight: 600; }
+.tg-donehint { margin-top: -6px; text-align: center; }
 .tg-aud     { display: none; width: 100%; margin-top: 6px; }
 .tg-aud.show { display: block; }
 .tg-prev    { margin-top: 12px; }
@@ -496,7 +503,7 @@ button { font-family: inherit; }
 .tg-dot     { width: 28px; height: 28px; border-radius: 50%; background: var(--border); transition: background .06s, transform .06s; }
 .tg-dot.on  { background: var(--tg-accent); transform: scale(1.25); }
 .tg-time    { text-align: center; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
-.tg-donemsg { margin-top: 6px; text-align: center; font-weight: 600; color: var(--tg-ok-fg); }
+.tg-donemsg { margin-top: 6px; text-align: center; font-size: var(--tg-msg-size); font-weight: 600; color: var(--tg-ok-fg); }
 .tg-barwrap { height: 6px; margin: 10px 0 16px; background: var(--border); border-radius: 3px; }
 .tg-bar     { height: 100%; width: 0; background: var(--tg-accent); border-radius: 3px; transition: width .2s linear; }
 .tg-ctl     { display: flex; align-items: center; justify-content: center; gap: var(--tg-gap); margin: 10px 0; }
@@ -513,10 +520,10 @@ button { font-family: inherit; }
 .tg-intro   { line-height: 1.7; }
 .tg-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--tg-gap); margin-top: 16px; }
 .tg-sn-box  { margin: 12px 0; padding: 2rem 1rem; text-align: center; font-family: var(--tg-font-read); font-size: var(--tg-part-size); font-weight: 600; line-height: 1.3; color: var(--tg-text); background: var(--tg-card-bg); border: 1px solid var(--tg-card-bd); border-radius: var(--tg-radius); box-shadow: var(--shadow); }
-.tg-cap     { margin: 12px 0 6px; text-align: center; font-size: 14px; color: var(--tg-muted); }
+.tg-cap     { margin: 12px 0 6px; text-align: center; font-size: var(--tg-note-size); color: var(--tg-muted); }
 .tg-cap b   { color: var(--text); }
 .tg-cap.top { margin-top: 4px; }
-.tg-cap.sm  { font-size: 12px; }
+.tg-cap.sm  { font-size: 13px; }
 .tg-pool    { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0; }
 .tg-opt     { width: auto; padding: 10px 14px; font-family: var(--tg-font-read); font-size: 16px; line-height: 1.3; }
 .tg-opt:disabled { opacity: .4; cursor: default; }
@@ -529,6 +536,12 @@ button { font-family: inherit; }
 .tg-chip.tap { background: var(--tg-tap-bg); border-color: var(--tg-tap-bd); color: var(--tg-tap-fg); }
 .tg-chip.cur { outline: 2px solid var(--tg-cur); outline-offset: 1px; }
 
+/* неактивная кнопка выглядит неактивной (в общих стилях такого состояния нет) */
+.tg-root .btn-sm:disabled, .tg-root .next-btn:disabled { opacity: .45; cursor: default; }
+
+/* строка обратной связи движка под заданием («✓ Выполнено!») — крупнее, только в «Скороговорках» */
+.modal:has(.tg-root) .feedback, .modal:has(.tg-root) #fb { font-size: var(--tg-fb-size); font-weight: 600; }
+
 /* сообщение об ошибке карточки */
 .tg-err     { color: var(--tg-no-fg); }
 .tg-errmsg  { text-align: left; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: var(--text2); }
@@ -537,6 +550,6 @@ button { font-family: inherit; }
   .tg-ctl { flex-wrap: wrap; }
   .tg-lbl { min-width: 0; flex-basis: 100%; text-align: center; }
   .tg-range { width: 100%; }
-  .tg-frag { padding-left: 40px; }
+  .tg-frag { padding: 10px 40px; }
 }
 @media (prefers-reduced-motion: reduce) { .tg-dot, .tg-bar, .tg-w { transition: none; } }
