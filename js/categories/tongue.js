@@ -714,6 +714,7 @@
         <audio id="tg-prevaud" class="tg-aud" controls></audio>
       </div>
       <div class="tg-center"><button id="tg-done" class="btn-sm btn-main" disabled>Готово</button></div>
+      <div id="tg-donehint" class="tg-muted tg-donehint"></div>
     </div>`;
   }
   const RES_TXT = {
@@ -729,7 +730,7 @@
   // o: { key — под каким ключом хранить запись, target — текст скороговорки для проверки речи (без него проверки нет), fast — порог «быстро»,
   //      onDone(res) — res = { kind: 'sun'|'flower'|'sprout', … } или null }
   function bindStudio(S, o) {
-    S.recorded = false; S.played = false; S.micBad = false; S.lastRes = null; S.sr = null;
+    S.recorded = false; S.played = false; S.micBad = false; S.lastRes = null; S.sr = null; S.checking = false; S.counted = false;
     if (S.recUrl) { try { URL.revokeObjectURL(S.recUrl); } catch (e) {} S.recUrl = null; }
     if (S.prevUrl) { try { URL.revokeObjectURL(S.prevUrl); } catch (e) {} S.prevUrl = null; }
     S.curRec = null; S.prevRec = null;
@@ -739,9 +740,13 @@
     const upd = () => {
       $('tg-m1').textContent = S.recorded ? '✓' : '';
       $('tg-m2').textContent = S.played ? '✓' : '';
-      $('tg-done').disabled = !(S.played || S.micBad);  // нет микрофона — можно завершить без записи
+      // «Готово» доступна, как только запись сделана и речь проверена (прослушать себя — по желанию).
+      // Нет микрофона — можно завершить и без записи.
+      const ready = S.micBad || (S.recorded && !S.checking);
+      $('tg-done').disabled = !ready;
+      $('tg-donehint').textContent = (ready || S.counted) ? '' : (S.checking ? 'Проверяю речь…' : 'Сначала запиши себя — тогда включится «Готово».');
     };
-    const rmsg = t => { $('tg-recmsg').textContent = t || ''; };
+    const rmsg = (t, ok) => { const m = $('tg-recmsg'); m.textContent = t || ''; m.classList.toggle('ok', !!ok); };
     const hideRes = () => { const b = $('tg-res'); if (b) { b.hidden = true; b.innerHTML = ''; } };
 
     /* ── результат проверки речи ── */
@@ -776,7 +781,8 @@
       const sr = S.sr;
       if (S.dead || S.studioTok !== tok || !sr || sr.done) return;
       sr.done = true; clearTimeout(sr.wait);
-      rmsg('Записано. Нажми ▶ ниже и послушай себя.');
+      S.checking = false; upd();
+      rmsg('Записано. Можешь послушать себя (▶ ниже) и нажать «Готово».');
       const heard = (sr.base + ' ' + sr.text).trim();
       if (!heard) return manualBox(sr.fatal ? (SR_WHY[sr.err] || 'Распознавание не сработало.') : 'Не расслышала ни одного слова.');
       const j = judge(o.target, heard, sr.t2 - sr.t1, S.recSec || 0, o.fast);
@@ -785,6 +791,7 @@
     };
     const finishSr = () => {
       const sr = S.sr; if (!sr) return;
+      S.checking = true;
       sr.stopping = true;
       if (sr.ended) return evaluate();
       sr.onEnd = evaluate;
@@ -830,14 +837,14 @@
           if (S.curRec) { S.prevRec = S.curRec; showPrev(); }      // прошлая запись из этой же карточки становится «прошлой попыткой»
           S.curRec = { blob, ts: Date.now() };
           if (o.key) recStore.set(o.key, S.curRec);
-          S.recorded = true; S.played = false;
+          S.recorded = true; S.played = false; S.counted = false;
           if (useSr) { rmsg('Записано. Проверяю речь…'); finishSr(); }
-          else { rmsg('Записано. Нажми ▶ ниже и послушай себя.'); if (o.target) manualBox('Распознавание речи в этом браузере недоступно.'); }
+          else { rmsg('Записано. Можешь послушать себя (▶ ниже) и нажать «Готово».'); if (o.target) manualBox('Распознавание речи в этом браузере недоступно.'); }
           upd();
         };
         rec.start();
         S.recT0 = Date.now();
-        S.lastRes = null; hideRes();
+        S.lastRes = null; S.counted = false; hideRes();
         if (useSr) startSr(S);
         recBtn.disabled = true; recStopBtn.disabled = false;
         $('tg-rt').textContent = '0:00';
@@ -854,8 +861,10 @@
     $('tg-done').onclick = () => {
       if ($('tg-done').disabled) return;
       o.onDone(S.lastRes);
-      S.lastRes = null;
-      if (!S.micBad) { S.played = false; rmsg('Засчитано ✓ Можно записать ещё раз и сравнить с прошлой попыткой.'); upd(); }
+      S.lastRes = null; S.counted = true;
+      if (S.micBad) rmsg('✓ Засчитано! Нажми «Далее →».', true);
+      else { S.recorded = false; S.played = false; rmsg('✓ Засчитано! Нажми «Далее →» — или запиши ещё раз и сравни с прошлой попыткой.', true); }
+      upd();
     };
     upd();
   }
@@ -1280,7 +1289,7 @@
       </div>
       ${key ? '<div id="tg-stat" class="tg-muted tg-stat"></div>' : ''}
       <div id="tg-scroll" class="tg-scroll">
-        ${set.map(n => `<div class="tg-frag"><span class="tg-fnum">${n}</span>${esc(lines(frag(n)))}</div>`).join('')}
+        ${set.map(n => `<div class="tg-frag"><span class="tg-fnum">${n}</span><span class="tg-ft">${esc(lines(frag(n)))}</span></div>`).join('')}
       </div>
       ${studioHTML()}`;
     $('tg-back').onclick = () => renderL4(S);
