@@ -412,9 +412,9 @@ button { font-family: inherit; }
   --tg-muted: var(--text3);             /* подписи, счётчики, подсказки */
   --tg-line: var(--tr-line);            /* черта слева у текста */
   --tg-part-size: 30px;                 /* «часть» в снежном коме */
-  /* акцент: прогресс, точка метронома, ползунки */
-  --tg-accent: var(--lvl-1);
-  --tg-range: var(--btn-bg);
+  /* цвета уровней (рамки клеток, точка и полоса метронома) — берутся из общих цветов уровней приложения */
+  --tg-lvl-1: var(--lvl-1); --tg-lvl-2: var(--lvl-2); --tg-lvl-3: var(--lvl-3); --tg-lvl-4: var(--lvl-4);
+  --tg-range: var(--btn-bg);            /* ползунки */
   /* выбранное / подсвеченное (вкладка группы, слово в такт) — как .bh-w.on */
   --tg-on-bg: var(--amber-bg); --tg-on-fg: var(--amber); --tg-on-bd: var(--amber-bd);
   /* верно / прочитано, ошибка, нажато, нейтрально, «нужная часть» */
@@ -426,13 +426,19 @@ button { font-family: inherit; }
   /* карточки и блоки */
   --tg-card-bg: var(--surface); --tg-card-bd: var(--border); --tg-radius: var(--radius);
   --tg-gap: 10px;
-  --tg-cell: 46px;                      /* клетка поля номеров */
+  --tg-cols: 5;                         /* клеток в ряду: 5×5 = 25 */
+  --tg-cell: 64px;                      /* максимальный размер клетки (на узком экране уменьшается) */
+  --tg-cell-gap: 10px;
+  --tg-cell-bd: 2px;                    /* толщина цветной рамки клетки */
   --tg-scroll-h: 46vh;                  /* высота прокручиваемых списков */
   --tg-res-icon: 56px;                  /* размер 🌱 / 🌸 / 🌞 */
 }
 
 /* общее */
-.tg-root    { max-width: 100%; }
+.tg-root    { max-width: 100%; --tg-lvl: var(--tg-lvl-1); --tg-accent: var(--tg-lvl); }
+.tg-root[data-lvl="2"] { --tg-lvl: var(--tg-lvl-2); }
+.tg-root[data-lvl="3"] { --tg-lvl: var(--tg-lvl-3); }
+.tg-root[data-lvl="4"] { --tg-lvl: var(--tg-lvl-4); }
 .tg-title   { margin-bottom: .75rem; }
 .tg-muted   { font-size: 13px; color: var(--tg-muted); }
 .tg-hint    { margin: 6px 0 8px; text-align: center; }
@@ -445,12 +451,14 @@ button { font-family: inherit; }
 .tg-fav     { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text2); cursor: pointer; }
 .tg-fav input, .tg-chk input { width: 18px; height: 18px; accent-color: var(--tg-range); }
 
-/* вкладки групп и поле номеров */
-.tg-tabs    { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 10px; }
-.tg-tab.on, .tg-tab.on:hover { background: var(--tg-on-bg); border-color: var(--tg-on-bd); color: var(--tg-on-fg); font-weight: 600; }
-.tg-field   { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
-.tg-cell    { min-width: var(--tg-cell); height: var(--tg-cell); padding: 0 10px; font-size: 16px; font-weight: 600; }
-.tg-cell.done { background: var(--tg-ok-bg); border-color: var(--tg-ok-bd); color: var(--tg-ok-fg); }
+/* поле 5×5 (клетки с рамкой цвета уровня) и переключатель «★ Мои» */
+.tg-toggle.on, .tg-toggle.on:hover { background: var(--tg-on-bg); border-color: var(--tg-on-bd); color: var(--tg-on-fg); font-weight: 600; }
+.tg-field   { display: grid; grid-template-columns: repeat(var(--tg-cols), minmax(0, var(--tg-cell))); justify-content: center; gap: var(--tg-cell-gap); margin-top: 8px; }
+.tg-cell    { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; aspect-ratio: 1; padding: 0; line-height: 1; font-weight: 600; border: var(--tg-cell-bd) solid var(--tg-lvl); }
+.tg-cell:hover { border-color: var(--tg-lvl); }
+.tg-cn      { font-size: 18px; }
+.tg-cm      { min-height: 14px; font-size: 13px; }
+.tg-cell.done { background: var(--tg-ok-bg); background: color-mix(in srgb, var(--tg-lvl) 20%, var(--surface)); color: var(--text); }
 .tg-grid    { display: grid; grid-template-columns: 1fr; gap: 8px; max-height: var(--tg-scroll-h); overflow-y: auto; margin-top: 8px; padding-right: 4px; }
 .tg-card    { padding: 10px 14px; font-size: 16px; line-height: 1.5; }
 .tg-num     { display: block; margin-bottom: 2px; font-family: 'Manrope', sans-serif; font-size: 12px; font-weight: 700; color: var(--tg-muted); }
