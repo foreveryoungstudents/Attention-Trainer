@@ -574,6 +574,8 @@
     updScore(); showFb(true, '');
     $('fb').textContent = '✓ Выполнено!';
     $('nxt-btn').style.display = 'block';
+    const nx = $('tg-next');                                // свой ряд навигации: включить «Далее →»
+    if (nx) { nx.disabled = false; nx.textContent = ($('nxt-btn').textContent || '').trim() || 'Далее →'; }
   }
 
   /* ── запись голоса ── */
@@ -696,26 +698,43 @@
   })();
 
   /* ── блок «надиктуй — прослушай себя» (уровни 1 и 4) ── */
+  /* блок записи. Порядок на карточке сверху вниз: 1) скороговорка, 2) кнопки записи и прослушивания,
+     3) обратная связь (сообщение, результат проверки, счётчик), 4) ряд навигации (navHTML) */
   function studioHTML() {
-    const mk = (n, t) => `<div class="tg-step"><span id="tg-m${n}" class="tg-mark"></span>${n}. ${t}</div>`;
     return `<div id="tg-studio">
-      ${mk(1, 'Прочитай вслух и запиши себя')}
-      <div class="tg-row">
+      <div class="tg-row tg-ctrl">
         <button id="tg-rec" class="btn-sm">● Запись</button>
         <button id="tg-recstop" class="btn-sm" disabled>■ Стоп</button>
+        <button id="tg-play" class="btn-sm" disabled>▶ Послушать</button>
+        <button id="tg-playprev" class="btn-sm" hidden>▶ Прошлая попытка</button>
         <span id="tg-rt" class="tg-muted"></span>
       </div>
-      <div id="tg-recmsg" class="tg-muted tg-recmsg"></div>
-      <div id="tg-res" class="tg-res" hidden></div>
-      ${mk(2, 'Прослушай себя')}
-      <audio id="tg-aud" class="tg-aud" controls></audio>
-      <div id="tg-prev" class="tg-prev" hidden>
-        <div id="tg-prevlbl" class="tg-muted"></div>
-        <audio id="tg-prevaud" class="tg-aud" controls></audio>
+      <audio id="tg-aud"></audio><audio id="tg-prevaud"></audio>
+      <div class="tg-fbk">
+        <div id="tg-recmsg" class="tg-recmsg"></div>
+        <div id="tg-res" class="tg-res" hidden></div>
+        <div id="tg-stat" class="tg-muted tg-stat"></div>
       </div>
-      <div class="tg-center"><button id="tg-done" class="btn-sm btn-main" disabled>Готово</button></div>
-      <div id="tg-donehint" class="tg-muted tg-donehint"></div>
     </div>`;
+  }
+  /* ряд навигации (низ карточки): по центру — «← К выбору», «★ В мой сет», «🎲 Другая»; справа — «Готово» и «Далее →».
+     «Далее →» включается, когда задание засчитано (см. finish) и повторяет кнопку движка #nxt-btn (её в этом разделе скрывает CSS). */
+  const navHTML = o => `
+      <div class="tg-nav">
+        <div class="tg-nav-mid">
+          <button id="tg-back" class="btn-sm">${o.back || '← К выбору'}</button>
+          ${o.fav ? '<label class="tg-fav">★ В мой сет <input id="tg-fav" type="checkbox"></label>' : ''}
+          ${o.extra || ''}
+          <button id="tg-rand" class="btn-sm">${o.rand || '🎲 Другая'}</button>
+        </div>
+        <div class="tg-nav-end">
+          ${o.done ? '<button id="tg-done" class="btn-sm btn-main">Готово</button>' : ''}
+          <button id="tg-next" class="btn-sm btn-main" disabled>Далее →</button>
+        </div>
+      </div>`;
+  function bindNav() {
+    const b = $('tg-next');
+    if (b) b.onclick = () => { const nb = $('nxt-btn'); if (nb) nb.click(); };
   }
   const RES_TXT = {
     sun: ['🌞', 'Солнышко! Быстро и чисто', 'Так и держи — можно брать следующую.'],
@@ -738,16 +757,27 @@
     const useSr = !!(o.target && SR_CTOR());
 
     const upd = () => {
-      $('tg-m1').textContent = S.recorded ? '✓' : '';
-      $('tg-m2').textContent = S.played ? '✓' : '';
-      // «Готово» доступна, как только запись сделана и речь проверена (прослушать себя — по желанию).
-      // Нет микрофона — можно завершить и без записи.
-      const ready = S.micBad || (S.recorded && !S.checking);
-      $('tg-done').disabled = !ready;
-      $('tg-donehint').textContent = (ready || S.counted) ? '' : (S.checking ? 'Проверяю речь…' : 'Сначала запиши себя — тогда включится «Готово».');
+      $('tg-play').disabled = !S.curRec;                 // «Послушать» — когда есть запись; «Готово» активна ВСЕГДА
     };
     const rmsg = (t, ok) => { const m = $('tg-recmsg'); m.textContent = t || ''; m.classList.toggle('ok', !!ok); };
     const hideRes = () => { const b = $('tg-res'); if (b) { b.hidden = true; b.innerHTML = ''; } };
+
+    /* прослушивание: «▶ Послушать» — своя запись, «▶ Прошлая попытка» — для сравнения; одновременно играет одна */
+    const aCur = $('tg-aud'), aPrev = $('tg-prevaud'), bPlay = $('tg-play'), bPrev = $('tg-playprev');
+    const L_PLAY = '▶ Послушать', L_PREV = '▶ Прошлая попытка', L_PAUSE = '⏸ Пауза';
+    const stopAll = () => {
+      for (const a of [aCur, aPrev]) { try { a.pause(); } catch (e) {} }
+      bPlay.textContent = L_PLAY; bPrev.textContent = L_PREV;
+    };
+    const toggle = (a, b, idle) => {
+      if (!a.paused && !a.ended) { try { a.pause(); } catch (e) {} b.textContent = idle; return; }
+      stopAll(); b.textContent = L_PAUSE;
+      try { const p = a.play(); if (p && p.catch) p.catch(() => { b.textContent = idle; }); } catch (e) { b.textContent = idle; }
+    };
+    bPlay.onclick = () => toggle(aCur, bPlay, L_PLAY);
+    bPrev.onclick = () => toggle(aPrev, bPrev, L_PREV);
+    aCur.onended = () => { S.played = true; bPlay.textContent = L_PLAY; };
+    aPrev.onended = () => { bPrev.textContent = L_PREV; };
 
     /* ── результат проверки речи ── */
     const showRes = (kind, det, note) => {
@@ -782,7 +812,7 @@
       if (S.dead || S.studioTok !== tok || !sr || sr.done) return;
       sr.done = true; clearTimeout(sr.wait);
       S.checking = false; upd();
-      rmsg('Записано. Можешь послушать себя (▶ ниже) и нажать «Готово».');
+      rmsg('Записано. Послушай себя («▶ Послушать») и нажми «Готово».');
       const heard = (sr.base + ' ' + sr.text).trim();
       if (!heard) return manualBox(sr.fatal ? (SR_WHY[sr.err] || 'Распознавание не сработало.') : 'Не расслышала ни одного слова.');
       const j = judge(o.target, heard, sr.t2 - sr.t1, S.recSec || 0, o.fast);
@@ -804,9 +834,9 @@
       if (S.dead || !S.prevRec || !$('tg-prevaud')) return;
       if (S.prevUrl) { try { URL.revokeObjectURL(S.prevUrl); } catch (e) {} }
       S.prevUrl = URL.createObjectURL(S.prevRec.blob);
-      const a = $('tg-prevaud'); a.src = S.prevUrl; a.classList.add('show');
-      $('tg-prevlbl').textContent = 'Прошлая попытка · ' + fmtDate(S.prevRec.ts) + ' — послушай и сравни';
-      $('tg-prev').hidden = false;
+      aPrev.src = S.prevUrl;
+      bPrev.title = 'Прошлая попытка · ' + fmtDate(S.prevRec.ts);
+      bPrev.hidden = false;
     };
     if (o.key) recStore.get(o.key).then(r => {
       if (r && r.blob && !S.dead && S.studioTok === tok) { S.prevRec = r; showPrev(); }
@@ -833,18 +863,18 @@
           if (S.recUrl) { try { URL.revokeObjectURL(S.recUrl); } catch (e) {} }
           const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
           S.recUrl = URL.createObjectURL(blob);
-          const a = $('tg-aud'); a.src = S.recUrl; a.classList.add('show');
+          aCur.src = S.recUrl;
           if (S.curRec) { S.prevRec = S.curRec; showPrev(); }      // прошлая запись из этой же карточки становится «прошлой попыткой»
           S.curRec = { blob, ts: Date.now() };
           if (o.key) recStore.set(o.key, S.curRec);
           S.recorded = true; S.played = false; S.counted = false;
           if (useSr) { rmsg('Записано. Проверяю речь…'); finishSr(); }
-          else { rmsg('Записано. Можешь послушать себя (▶ ниже) и нажать «Готово».'); if (o.target) manualBox('Распознавание речи в этом браузере недоступно.'); }
+          else { rmsg('Записано. Послушай себя («▶ Послушать») и нажми «Готово».'); if (o.target) manualBox('Распознавание речи в этом браузере недоступно.'); }
           upd();
         };
         rec.start();
         S.recT0 = Date.now();
-        S.lastRes = null; S.counted = false; hideRes();
+        S.lastRes = null; S.counted = false; hideRes(); stopAll();
         if (useSr) startSr(S);
         recBtn.disabled = true; recStopBtn.disabled = false;
         $('tg-rt').textContent = '0:00';
@@ -857,14 +887,15 @@
       }
     };
     recStopBtn.onclick = () => recStop(S);
-    $('tg-aud').onended = () => { S.played = true; upd(); };
     $('tg-done').onclick = () => {
-      if ($('tg-done').disabled) return;
+      if (S.rec || S.checking) {                         // нажала, пока идёт запись или проверка речи: остановить и идти дальше
+        recAbort(S); S.checking = false;
+        recBtn.disabled = false; recStopBtn.disabled = true; $('tg-rt').textContent = '';
+      }
+      if (S.counted) { rmsg('✓ Уже засчитано. Нажми «Далее →» — или запиши ещё раз.', true); return; }   // повторное нажатие не копит счётчик
       o.onDone(S.lastRes);
       S.lastRes = null; S.counted = true;
-      if (S.micBad) rmsg('✓ Засчитано! Нажми «Далее →».', true);
-      else { S.recorded = false; S.played = false; rmsg('✓ Засчитано! Нажми «Далее →» — или запиши ещё раз и сравни с прошлой попыткой.', true); }
-      upd();
+      rmsg(S.micBad ? '✓ Засчитано! Нажми «Далее →».' : '✓ Засчитано! Нажми «Далее →» — или запиши ещё раз и сравни с прошлой попыткой.', true);
     };
     upd();
   }
@@ -883,18 +914,18 @@
     const asList = g === 4 && tgFavList && deal.length;
     let body;
     if (!deal.length) {
-      body = `<div class="tg-muted tg-empty">${g === 4 ? 'Пока пусто. Открой любую скороговорку и поставь галочку «★ В избранное».' : 'В этом разделе пока нет скороговорок.'}</div>`;
+      body = `<div class="tg-muted tg-empty">${g === 4 ? 'Пока пусто. Открой любую скороговорку и поставь галочку «★ В мой сет».' : 'В этом разделе пока нет скороговорок.'}</div>`;
     } else if (asList) {
       body = `<div id="tg-grid" class="tg-grid">${favs.map(n => `<button class="btn-sm tg-card" data-n="${n}"><span class="tg-num">№${n}</span>${esc(lines(frag(n)))}</button>`).join('')}</div>`;
     } else {
-      body = `<div class="tg-muted tg-hint">${g === 4 ? 'Твоя подборка: отмеченные ★ скороговорки.' : 'Нажми на клетку — откроется случайная скороговорка.'} 🌱🌸🌞 или ✓ — уже читала.</div>
+      body = `<div class="tg-muted tg-hint">${g === 4 ? 'Твой сет: скороговорки, отмеченные ★.' : 'Нажми на клетку — откроется случайная скороговорка.'} 🌱🌸🌞 или ✓ — уже читала.</div>
         <div class="tg-field">${deal.map((n, i) => cellHTML(`data-n="${n}"`, i + 1, markOf(n).trim(), triesOf(n) ? ' done' : '')).join('')}</div>`;
     }
     S.root.innerHTML = `
       <div class="task-q tg-title">${title}</div>
       <div class="tg-row">
         <button id="tg-rnd" class="btn-sm">🎲 Случайная</button>
-        <button id="tg-favmode" class="btn-sm tg-toggle${g === 4 ? ' on' : ''}">★ Мои · ${favs.length}</button>
+        <button id="tg-favmode" class="btn-sm tg-toggle${g === 4 ? ' on' : ''}">★ Мой сет · ${favs.length}</button>
         ${g === 4 && deal.length ? `<button id="tg-view" class="btn-sm">${tgFavList ? 'Полем' : 'Списком'}</button>` : ''}
         <span class="tg-muted">Читала: ${done} из ${deal.length}</span>
       </div>
@@ -911,16 +942,6 @@
   }
 
   /* ── общие элементы карточки скороговорки: заголовок, «★ В избранное», «🎲 Другая», счётчик ── */
-  const headHTML = n => `
-      <div class="tg-head">
-        <span class="tg-muted">№${n}</span>
-        <button id="tg-back" class="btn-sm">← К выбору</button>
-      </div>
-      <div class="tg-tools">
-        <label class="tg-fav"><input id="tg-fav" type="checkbox"> ★ В избранное</label>
-        <button id="tg-rand" class="btn-sm">🎲 Другая</button>
-      </div>
-      <div id="tg-stat" class="tg-muted tg-stat"></div>`;
   const showStat = n => showStatK(idOf(n));
   function showStatK(key) {
     const el = $('tg-stat'); if (!el) return;
@@ -945,10 +966,12 @@
   function openFrag(S, n, g) {
     if (g !== undefined) S.grp = g;
     S.n = n; resetMedia(S);
-    S.root.innerHTML = `${headHTML(n)}
+    S.root.innerHTML = `<div class="tg-no tg-muted">№${n}</div>
       <div class="tg-text">${esc(lines(frag(n)))}</div>
-      ${studioHTML()}`;
+      ${studioHTML()}
+      ${navHTML({ fav: true, done: true })}`;
     $('tg-back').onclick = () => renderL1(S);
+    bindNav();
     bindTools(S, n, n2 => openFrag(S, n2));
     bindStudio(S, { key: idOf(n), target: frag(n), onDone: res => { addTry(n, 0, res && res.kind); showStat(n); finish(S); } });
   }
@@ -976,7 +999,7 @@
   function openMetro(S, n, g) {
     if (g !== undefined) S.grp = g;
     S.n = n; S.running = false; S.accel = tgAccel; S.hl = tgHl;
-    S.root.innerHTML = `${headHTML(n)}
+    S.root.innerHTML = `<div class="tg-no tg-muted">№${n}</div>
       <div id="tg-txt" class="tg-text">${wordsHTML(frag(n))}</div>
       <div class="tg-dotwrap"><div id="tg-dot" class="tg-dot"></div></div>
       <div id="tg-time" class="tg-time">${fmt(METRO_SEC)}</div>
@@ -997,7 +1020,10 @@
       </div>
       <div class="tg-chk"><label><input id="tg-accel" type="checkbox"${S.accel ? ' checked' : ''}> Разгон: +${ACCEL_STEP} уд/мин каждые ${ACCEL_SEC} с</label></div>
       <div class="tg-chk"><label><input id="tg-hl" type="checkbox"${S.hl ? ' checked' : ''}> Подсвечивать слова в такт</label></div>
-      <div class="tg-center"><button id="tg-start" class="btn-sm btn-main">Старт</button></div>`;
+      <div class="tg-center"><button id="tg-start" class="btn-sm btn-main">Старт</button></div>
+      <div id="tg-stat" class="tg-muted tg-stat"></div>
+      ${navHTML({ fav: true })}`;
+    bindNav();
     S.wEls = [...$('tg-txt').querySelectorAll('.tg-w')]; S.wOn = null;
     // S.bpm — текущий темп; S.bpm0 и S.aT0 — от какого темпа и с какого момента считается разгон
     S.bpm = S.bpm0 = tgBpm; S.aT0 = 0;
@@ -1279,22 +1305,16 @@
     const sets = makeSets(), key = idx >= 0 ? setKey(set) : null;
     const next = idx >= 0 && idx + 1 < sets.length;
     S.root.innerHTML = `
-      <div class="tg-head">
-        <span class="tg-muted">${idx >= 0 ? `Сет ${idx + 1} из ${sets.length}` : 'Случайный сет'} · №${set.join(', ')}</span>
-        <button id="tg-back" class="btn-sm">← К сетам</button>
-      </div>
-      <div class="tg-tools">
-        ${next ? '<button id="tg-nextset" class="btn-sm">Следующий сет →</button>' : '<span></span>'}
-        <button id="tg-rndset" class="btn-sm">🎲 Случайный сет</button>
-      </div>
-      ${key ? '<div id="tg-stat" class="tg-muted tg-stat"></div>' : ''}
+      <div class="tg-no tg-muted">${idx >= 0 ? `Сет ${idx + 1} из ${sets.length}` : 'Случайный сет'} · №${set.join(', ')}</div>
       <div id="tg-scroll" class="tg-scroll">
         ${set.map(n => `<div class="tg-frag"><span class="tg-fnum">${n}</span><span class="tg-ft">${esc(lines(frag(n)))}</span></div>`).join('')}
       </div>
-      ${studioHTML()}`;
+      ${studioHTML()}
+      ${navHTML({ back: '← К сетам', done: true, rand: '🎲 Случайный сет', extra: next ? '<button id="tg-nextset" class="btn-sm">Следующий сет →</button>' : '' })}`;
     $('tg-back').onclick = () => renderL4(S);
+    bindNav();
     if (next) $('tg-nextset').onclick = () => openSet(S, sets[idx + 1], idx + 1);
-    $('tg-rndset').onclick = () => { const a = lvl4Nums(); if (a.length) openSet(S, mix(a).slice(0, SET_SIZE).sort((x, y) => x - y), -1); };
+    $('tg-rand').onclick = () => { const a = lvl4Nums(); if (a.length) openSet(S, mix(a).slice(0, SET_SIZE).sort((x, y) => x - y), -1); };
     if (key) showStatK(key);
     bindStudio(S, {
       key, target: set.map(n => frag(n)).join('\n'), fast: SPEECH_FAST_SET,
