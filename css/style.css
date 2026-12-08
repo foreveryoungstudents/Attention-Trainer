@@ -509,8 +509,6 @@ button { font-family: inherit; }
 .tg-step-btn { width: 36px; padding: 7px 0; text-align: center; }
 .tg-chk     { display: flex; justify-content: center; margin: 6px 0; }
 .tg-chk label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text2); cursor: pointer; }
-.tg-w       { padding: 1px 3px; border-radius: 6px; transition: background .08s; }
-.tg-w.on    { background: var(--tg-on-bg); color: var(--tg-on-fg); }
 
 /* «Снежный ком» */
 .tg-intro   { line-height: 1.7; }
@@ -523,6 +521,15 @@ button { font-family: inherit; }
 .tg-pool    { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0; }
 .tg-opt     { width: auto; padding: 10px 14px; font-family: var(--tg-font-read); font-size: 16px; line-height: 1.3; }
 .tg-opt:disabled { opacity: .4; cursor: default; }
+/* «метель слов»: слова слегка дрейфуют, как снежинки (амплитуда маленькая, чтобы попадать по ним удобно) */
+.tg-blizzard { gap: 12px 10px; padding: 6px 0; }
+.tg-snow     { animation: tg-drift 4.2s ease-in-out infinite alternate; }
+.tg-snow:nth-child(3n)   { animation-duration: 5.1s; animation-delay: -1.3s; }
+.tg-snow:nth-child(3n+1) { animation-duration: 3.6s; animation-delay: -2.2s; }
+.tg-snow:nth-child(4n)   { animation-direction: alternate-reverse; }
+.tg-snow:disabled        { animation: none; }
+.tg-snow.wrong           { background: var(--tg-no-bg); border-color: var(--tg-no-bd); color: var(--tg-no-fg); opacity: .7; }
+@keyframes tg-drift { from { transform: translate(-4px, -3px); } to { transform: translate(4px, 4px); } }
 .tg-strip, .tg-wrap { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
 .tg-strip   { min-height: 52px; }
 .tg-wrap    { margin: 6px 0; }
@@ -559,4 +566,4 @@ button { font-family: inherit; }
   .tg-range { width: 100%; }
   .tg-frag { padding: 10px 40px; }
 }
-@media (prefers-reduced-motion: reduce) { .tg-dot, .tg-bar, .tg-w { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tg-dot, .tg-bar { transition: none; } .tg-snow { animation: none; } }
