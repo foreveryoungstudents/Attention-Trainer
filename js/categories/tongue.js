@@ -5,10 +5,11 @@
           одну случайную скороговорку раздела. Личная подборка «★ Мои» (из любых разделов) включается кнопкой. На карточке: «★ В избранное»,
           «🎲 Другая» (случайная из того же раздела), счётчик прочтений.
    1 ур.: поле 5×5 из скороговорок раздела 1 → выбранную прочитать вслух, записать себя, прослушать запись; рядом — прошлая попытка для сравнения
-   2 ур.: поле 5×5 из скороговорок раздела 2 → метроном на 60 секунд с выбранной; темп и громкость регулируются, можно запускать снова;
-          «Разгон» (+10 уд/мин каждые 15 с), подсветка слов в такт; запоминается рекорд темпа
-   3 ур.: «Снежный ком» (как в категории Snowball) на скороговорках раздела 3: части (слова) появляются по одной и исчезают;
-          на контрольных остановках надо нажать ВСЕ части с самого начала по порядку; одна ошибка — конец цепочки
+   2 ур.: поле 5×5 из скороговорок раздела 2 → метроном на 60 секунд с выбранной; темп регулируется, можно запускать снова;
+          «Разгон» (+10 уд/мин каждые 15 с); запоминается рекорд темпа
+   3 ур.: «Снежный ком» на сетах разделов 3 и 4 (по 5 скороговорок, не больше 20 строк; SNOW_GROUPS, SNOW_MAX_LINES): Снежный ком → Старт → «Запоминай по строчкам» (показана
+          1-я строчка) → «Метель слов»: из слов нужно собрать эту строчку по порядку → показаны строчки 1–2 → метель → строчки 1–3 … до конца
+          скороговорки; SNOW_LIVES ошибок (3) — третья заканчивает попытку
    4 ур.: раздел 4 (самые длинные, 25 шт.) = 5 сетов по 5 скороговорок (+ «случайный сет»): прочитать сет вслух, записать себя, прослушать; речь проверяется по всему сету
    Озвучки нет — только запись своего голоса и её прослушивание.
    Проверка речи (уровень 1): распознавание голоса браузером (Web Speech API) сверяет слова и темп → 🌱 росток / 🌸 цветочек / 🌞 солнышко
@@ -34,8 +35,8 @@
                  Раздел определяется длиной текста (по числу букв): 25 самых коротких → раздел 1 (ур. 1), следующие 25 → раздел 2 (ур. 2),
                  дальше раздел 3 (ур. 3) и раздел 4 (ур. 4, самые длинные). Добавил/удалил текст — разделы пересчитаются сами;
                  чтобы везде оставалось 5×5, держи общее число скороговорок кратным 4 (лучше ровно 100).
-     TG_SNOW   — СЕЙЧАС НЕ ИСПОЛЬЗУЕТСЯ: «снежный ком» берёт скороговорки своего раздела (snowTexts); список оставлен, чтобы тексты не пропали.
-                 (Если в текст вставить «|», ком будет расти по частям-словосочетаниям, а не по словам.) */
+     TG_SNOW   — СЕЙЧАС НЕ ИСПОЛЬЗУЕТСЯ: «снежный ком» берёт сеты разделов SNOW_GROUPS (snowTexts); список оставлен, чтобы тексты не пропали.
+                 */
 (function () {
   /* Номер фрагмента = позиция в списке (с 1). null — пустое место (номера нет). */
   const TG_LONG = [
@@ -463,13 +464,14 @@
 что граф Пото | играет в лото.`,  // 12
   ];
 
-  const SNOW_CHECKS = 18;    // примерно сколько контрольных остановок за одну скороговорку (шаг проверки считается от длины)
-  const SNOW_MS_BASE = 1000, SNOW_MS_WORD = 450;   // сколько мс показывается часть: база + за каждое слово в ней
-  const SNOW_GAP = 250;     // пауза между частями, мс
+  const SNOW_LIVES = 3;     // сколько ошибок допускается в «снежном коме»: последняя заканчивает попытку
+  const SNOW_GROUPS = [2, 3];   // из каких разделов берутся сеты «снежного кома»: индексы 0…3 (2 = раздел 3, 3 = раздел 4)
+  const SNOW_MAX_LINES = 20;    // не больше строк на один ком: лишние скороговорки в конце сета отбрасываются целиком
   const METRO_SEC = 60;     // длительность метронома (уровень 2)
   const ACCEL_SEC = 15, ACCEL_STEP = 10;   // «Разгон» метронома: каждые ACCEL_SEC секунд темп растёт на ACCEL_STEP уд/мин
   const BPM_MIN = 40, BPM_MAX = 200, BPM_DEF = 100;   // диапазон темпа, ударов в минуту
-  let tgBpm = BPM_DEF, tgVol = 60;                    // текущие темп и громкость (%) — помнятся между запусками метронома
+  const CLICK_GAIN = 0.18;                            // громкость щелчка метронома
+  let tgBpm = BPM_DEF;                                // текущий темп — помнится между запусками метронома
 
   /* ── вспомогательное ── */
   const $ = id => document.getElementById(id);
@@ -495,7 +497,7 @@
   /* ── что помнится между запусками (localStorage; если он недоступен — всё работает, просто без сохранения) ──
        tg_fav_v1   — избранное (id скороговорок)
        tg_stats_v1 — статистика: id → { n: сколько раз прочитано, bpm: рекорд темпа метронома, ts: когда последний раз }
-       tg_pref_v1  — настройки: разгон, подсветка слов, последняя открытая группа
+       tg_pref_v1  — настройки: разгон, последняя открытая группа
      id скороговорки считается от её текста, поэтому при удалении/добавлении других скороговорок статистика и избранное не «съезжают».
      (Если поправить сам текст скороговорки — у неё начнётся новая статистика.) */
   const store = {
@@ -505,8 +507,8 @@
   const TG_FAV = new Set([].concat(store.load('tg_fav_v1', [])));
   const TG_ST = Object.assign({}, store.load('tg_stats_v1', {}));
   const TG_PREF = Object.assign({}, store.load('tg_pref_v1', {}));
-  let tgAccel = !!TG_PREF.accel, tgHl = TG_PREF.hl !== false, tgFavList = !!TG_PREF.favList;
-  const savePref = () => store.save('tg_pref_v1', { accel: tgAccel, hl: tgHl, favList: tgFavList });
+  let tgAccel = !!TG_PREF.accel, tgFavList = !!TG_PREF.favList;
+  const savePref = () => store.save('tg_pref_v1', { accel: tgAccel, favList: tgFavList });
 
   const idCache = [];
   const idOf = n => idCache[n] || (idCache[n] = (() => {
@@ -977,20 +979,9 @@
   }
 
   /* ── УРОВЕНЬ 2: метроном на выбранной скороговорке ──
-     темп и громкость регулируются, можно запускать снова; «Разгон» сам повышает темп; слова подсвечиваются в такт щелчкам */
+     темп регулируется, можно запускать снова; «Разгон» сам повышает темп */
   function renderL2(S) { renderPicker(S, 'Выбери скороговорку для метронома', (n, g) => openMetro(S, n, g)); }
 
-  /* текст для метронома: каждое слово — в <span class="tg-w">, чтобы подсвечивать (тире и пустоты не считаются словами) */
-  function wordsHTML(t) {
-    return esc(lines(t)).split('\n').map(line => line.split(/(\s+)/).map(tok =>
-      (!tok || /^\s+$/.test(tok) || /^[—–-]+$/.test(tok)) ? tok : `<span class="tg-w">${tok}</span>`).join('')).join('\n');
-  }
-  const hlClear = S => { if (S.wOn) { S.wOn.classList.remove('on'); S.wOn = null; } };
-  const hlStep = (S, k) => {
-    if (!S.hl || !S.wEls || !S.wEls.length) return;
-    hlClear(S);
-    S.wOn = S.wEls[k % S.wEls.length]; S.wOn.classList.add('on');
-  };
   const metroBpmUI = S => {
     if (S.dead || !$('tg-bpm')) return;
     $('tg-bpm').value = S.bpm; $('tg-bpmv').textContent = S.bpm + ' уд/мин';
@@ -998,9 +989,9 @@
 
   function openMetro(S, n, g) {
     if (g !== undefined) S.grp = g;
-    S.n = n; S.running = false; S.accel = tgAccel; S.hl = tgHl;
+    S.n = n; S.running = false; S.accel = tgAccel;
     S.root.innerHTML = `<div class="tg-no tg-muted">№${n}</div>
-      <div id="tg-txt" class="tg-text">${wordsHTML(frag(n))}</div>
+      <div id="tg-txt" class="tg-text">${esc(lines(frag(n)))}</div>
       <div class="tg-dotwrap"><div id="tg-dot" class="tg-dot"></div></div>
       <div id="tg-time" class="tg-time">${fmt(METRO_SEC)}</div>
       <div class="tg-barwrap"><div id="tg-bar" class="tg-bar"></div></div>
@@ -1011,60 +1002,41 @@
         <button id="tg-bpm-plus" class="btn-sm tg-step-btn">+</button>
         <span id="tg-bpmv" class="tg-muted tg-val">${tgBpm} уд/мин</span>
       </div>
-      <div class="tg-ctl">
-        <span class="tg-muted tg-lbl">громкость</span>
-        <button id="tg-vol-minus" class="btn-sm tg-step-btn">−</button>
-        <input id="tg-vol" class="tg-range" type="range" min="0" max="100" step="5" value="${tgVol}">
-        <button id="tg-vol-plus" class="btn-sm tg-step-btn">+</button>
-        <span id="tg-volv" class="tg-muted tg-val">${tgVol}%</span>
-      </div>
       <div class="tg-chk"><label><input id="tg-accel" type="checkbox"${S.accel ? ' checked' : ''}> Разгон: +${ACCEL_STEP} уд/мин каждые ${ACCEL_SEC} с</label></div>
-      <div class="tg-chk"><label><input id="tg-hl" type="checkbox"${S.hl ? ' checked' : ''}> Подсвечивать слова в такт</label></div>
       <div class="tg-center"><button id="tg-start" class="btn-sm btn-main">Старт</button></div>
       <div id="tg-stat" class="tg-muted tg-stat"></div>
       ${navHTML({ fav: true })}`;
     bindNav();
-    S.wEls = [...$('tg-txt').querySelectorAll('.tg-w')]; S.wOn = null;
     // S.bpm — текущий темп; S.bpm0 и S.aT0 — от какого темпа и с какого момента считается разгон
     S.bpm = S.bpm0 = tgBpm; S.aT0 = 0;
-    // темп и громкость можно менять и до старта, и во время работы (следующий щелчок уже с новыми значениями);
-    // значения запоминаются между запусками. Ручная смена темпа во время разгона начинает разгон заново от нового темпа.
+    // темп можно менять и до старта, и во время работы (следующий щелчок уже с новым значением);
+    // значение запоминается между запусками. Ручная смена темпа во время разгона начинает разгон заново от нового темпа.
     const setBpm = v => {
       S.bpm = tgBpm = Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(v / 5) * 5));
       S.bpm0 = S.bpm; S.aT0 = performance.now();
       metroBpmUI(S);
-    };
-    const setVol = v => {
-      tgVol = Math.min(100, Math.max(0, Math.round(v / 5) * 5));
-      $('tg-vol').value = tgVol; $('tg-volv').textContent = tgVol + '%';
     };
     $('tg-back').onclick = () => { stopMetro(S, false); renderL2(S); };
     bindTools(S, n, n2 => { stopMetro(S, false); openMetro(S, n2); });
     $('tg-bpm').oninput = () => setBpm(+$('tg-bpm').value);
     $('tg-bpm-minus').onclick = () => setBpm(S.bpm - 5);
     $('tg-bpm-plus').onclick = () => setBpm(S.bpm + 5);
-    $('tg-vol').oninput = () => setVol(+$('tg-vol').value);
-    $('tg-vol').onchange = () => { if (!S.running) click(true); };   // пробный щелчок, чтобы оценить громкость
-    $('tg-vol-minus').onclick = () => { setVol(tgVol - 5); if (!S.running) click(true); };
-    $('tg-vol-plus').onclick = () => { setVol(tgVol + 5); if (!S.running) click(true); };
     $('tg-accel').onchange = () => {
       S.accel = tgAccel = $('tg-accel').checked; savePref();
       S.bpm0 = S.bpm; S.aT0 = performance.now();                      // с этого момента разгон считается заново
     };
-    $('tg-hl').onchange = () => { S.hl = tgHl = $('tg-hl').checked; savePref(); if (!S.hl) hlClear(S); };
     $('tg-start').onclick = () => {
       if (S.running) return stopMetro(S, true);            // «Стоп» — сброс
       startMetro(S);                                       // «Старт» и «Ещё раз»
     };
   }
   function click(accent) {
-    if (tgVol <= 0) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       window.__tgAC = window.__tgAC || new AC();
       const ac = window.__tgAC, o = ac.createOscillator(), g = ac.createGain();
       if (ac.state === 'suspended' && ac.resume) ac.resume();
-      o.frequency.value = accent ? 880 : 640; g.gain.value = 0.3 * tgVol / 100;
+      o.frequency.value = accent ? 880 : 640; g.gain.value = CLICK_GAIN;
       o.connect(g); g.connect(ac.destination);
       o.start(); o.stop(ac.currentTime + 0.04);
     } catch (e) {}
@@ -1076,7 +1048,6 @@
   }
   function stopMetro(S, reset) {
     clearTimeout(S.metro); clearInterval(S.clock); S.running = false;
-    hlClear(S);
     if (reset && !S.dead) {
       S.bpm = S.bpm0 = tgBpm; metroBpmUI(S);               // после разгона вернуть выбранный темп
       $('tg-start').textContent = 'Старт'; resetMetroView(S);
@@ -1107,7 +1078,6 @@
         return finish(S);                                      // засчитывается один раз (повторы не копят очки)
       }
       click(k % 4 === 0);
-      hlStep(S, k);                                            // подсветка слова на каждый щелчок
       $('tg-dot').classList.add('on'); setTimeout(() => { if (!S.dead && $('tg-dot')) $('tg-dot').classList.remove('on'); }, 90);
       k++;
       next += 60000 / S.bpm;                                   // интервал до следующего щелчка — по текущему темпу
@@ -1126,19 +1096,33 @@
     S.metro = setTimeout(tick, 800);
   }
 
-  /* ── УРОВЕНЬ 3: снежный ком (механика как в Snowball.js, вместо слов — части скороговорки) ── */
+  /* ── УРОВЕНЬ 3: снежный ком ──
+     Снежный ком → Старт → «Запоминай по строчкам» (1-я строчка) → «Метель слов»: собрать строчку из слов по порядку →
+     строчки 1–2 → метель → строчки 1–3 … до конца скороговорки. Третья ошибка (SNOW_LIVES) — конец. */
   const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const snowAlive = S => alive(S) && !STATE.answered;
-  const snowCps = n => {                       // номера частей, после которых идёт проверка; последняя — обязательно
-    const every = Math.max(1, Math.round(n / SNOW_CHECKS)), cps = [];
-    for (let k = every; k <= n; k += every) cps.push(k);
-    if (cps[cps.length - 1] !== n) cps.push(n);
-    return cps;
-  };
-  /* плашка части: kind = ok | no | idle | tap (+ cur — обведённая нужная часть) — цвета в CSS (.tg-chip) */
+  /* плашка слова: kind = ok | no | idle | tap (+ cur — обведённое нужное слово) — цвета в CSS (.tg-chip) */
   const snChip = (txt, kind) => `<span class="tg-chip ${kind}">${txt}</span>`;
+  const snWords = row => row.split(/\s+/).filter(w => w && !/^[—–-]+$/.test(w));
 
-  const snowTexts = () => (groups()[2] || []).map(n => frag(n));   // «снежный ком» берёт только скороговорки своего раздела (3)
+  /* «снежный ком» берёт сеты (по SET_SIZE скороговорок подряд) разделов SNOW_GROUPS; в ком идёт столько скороговорок сета,
+     сколько помещается в SNOW_MAX_LINES строк (скороговорка не режется; если одна длиннее лимита — берутся её первые строки) */
+  const snowTexts = () => {
+    const out = [];
+    SNOW_GROUPS.forEach(g => {
+      const a = groups()[g] || [];
+      for (let i = 0; i < a.length; i += SET_SIZE) {
+        const parts = []; let cnt = 0;
+        a.slice(i, i + SET_SIZE).forEach(n => {
+          const ls = lines(frag(n)).split('\n').filter(l => l.trim());
+          if (cnt + ls.length <= SNOW_MAX_LINES) { parts.push(lines(frag(n))); cnt += ls.length; }
+          else if (!parts.length) { parts.push(ls.slice(0, SNOW_MAX_LINES).join('\n')); cnt = SNOW_MAX_LINES; }
+        });
+        if (parts.length) out.push(parts.join('\n\n'));
+      }
+    });
+    return out;
+  };
   function snowPick(S, len) {
     let i = rnd(len);
     if (len > 1 && i === S.lastSnow) i = (i + 1 + rnd(len - 1)) % len;   // не повторять подряд
@@ -1149,69 +1133,58 @@
   function renderL3(S) {
     const SN = snowTexts(), total = SN.length;
 
-    /* старт: инструкция */
+    /* старт: только название и кнопка */
     const intro = () => {
+      S.root.innerHTML = `
+        <div class="task-q tg-title">Снежный ком</div>
+        <div class="tg-actions"><button class="next-btn" id="tg-begin">Старт</button></div>`;
+      $('tg-begin').onclick = begin;
+    };
+
+    const begin = () => {
       const idx = snowPick(S, total);
-      S.words = beatsOf(SN[idx]); S.N = S.words.length; S.idx = idx;
-      S.cps = snowCps(S.N); S.cpi = 0; S.shown = 0; S.held = 0; S.taps = [];
-      const inChain = new Set(S.words);                       // «лишние» части берём из других скороговорок
-      S.spare = mix([...new Set(SN.flatMap((t, i) => i === idx ? [] : beatsOf(t)))].filter(w => !inChain.has(w)));
+      S.idx = idx;
+      S.rows = lines(SN[idx]).split('\n').map(l => l.trim());            // '' — граница строфы
+      S.ends = []; S.rows.forEach((r, i) => { if (r) S.ends.push(i); });   // номера строк, в которых есть слова
+      S.L = S.ends.length; S.r = 1; S.held = 0; S.errs = 0; S.bad = null;
+      show();
+    };
+
+    /* строчки 1…r для запоминания */
+    const textTo = r => S.rows.slice(0, S.ends[r - 1] + 1).join('\n');
+    const show = () => {
+      const r = S.r;
       S.root.innerHTML = `
-        <div class="task-q">Снежный ком: скороговорка</div>
-        <div class="task-vis tg-intro">
-          Части скороговорки будут появляться <b>по одной</b> и исчезать. Запоминай их по порядку.<br>
-          Проверки после частей: <b>${S.cps.join(', ')}</b>.<br>
-          На проверке нажимай <b>все части с самого начала</b> в том же порядке.<br>
-          <b>Одна ошибка — и цепочка заканчивается.</b><br>
-          Скороговорка ${idx + 1} из ${total}, всего частей: <b>${S.N}</b>.
-        </div>
-        <div class="tg-actions">
-          <button class="next-btn" id="tg-begin">Начать</button>
-          <button id="tg-other" class="btn-sm">Другая скороговорка</button>
-        </div>`;
-      $('tg-begin').onclick = run;
-      $('tg-other').onclick = intro;
+        <div class="task-q">Запоминай по строчкам</div>
+        <div class="tg-cap top">${r === 1 ? 'Строчка 1' : `Строчки 1–${r}`} из ${S.L}</div>
+        <div class="task-vis tg-full lg"><div class="tg-poem">${esc(textTo(r))}</div></div>
+        <div class="tg-actions"><button class="next-btn" id="tg-go">Метель слов</button></div>`;
+      $('tg-go').onclick = blizzard;
     };
 
-    /* показ частей до ближайшей проверки */
-    const run = () => {
-      const target = S.cps[S.cpi];
-      const screen = (t, i) => `
-        <div class="task-q">Запоминай</div>
-        <div class="tg-sn-box">${esc(t)}</div>
-        <div class="tg-cap top">часть ${i + 1} из ${S.N} · проверка после части №${target}</div>`;
-      const step = () => {
-        if (!snowAlive(S)) return;
-        if (S.shown >= target) return ask(target);
-        const i = S.shown, w = S.words[i];
-        const ms = SNOW_MS_BASE + SNOW_MS_WORD * w.split(/\s+/).length;
-        S.root.innerHTML = screen(w, i);
-        S.snowT = setTimeout(() => {
-          if (!snowAlive(S)) return;
-          S.root.innerHTML = screen('', i);                   // пустая пауза
-          S.shown++;
-          S.snowT = setTimeout(step, SNOW_GAP);
-        }, ms);
-      };
-      step();
-    };
-
-    /* проверка: нажимать части по порядку, первая ошибка заканчивает цепочку */
-    const ask = k => {
-      const nDis = Math.min(5, 2 + Math.ceil(k / 8));
+    /* метель слов: из них нужно собрать строчки 1…r по порядку; третья ошибка заканчивает попытку */
+    const blizzard = () => {
+      if (!snowAlive(S)) return;
+      const r = S.r;
+      S.words = textTo(r).split('\n').flatMap(snWords);
       S.taps = [];
-      const pool = mix([...S.words.slice(0, k), ...mix(S.spare).slice(0, nDis)]);
+      const k = S.words.length;
+      const chain = new Set(S.words.map(normW));
+      const spare = mix([...new Set(SN.flatMap((t, i) => i === S.idx ? [] : snWords(lines(t).replace(/\n/g, ' '))))]
+        .filter(w => !chain.has(normW(w))));
+      const nDis = Math.min(5, 2 + Math.ceil(k / 8));
+      const pool = mix([...S.words, ...spare.slice(0, nDis)]);
       S.root.innerHTML = `
-        <div class="task-q">Повтори скороговорку: нажимай части в том порядке, как они появлялись</div>
-        <div class="tg-cap">Частей: <b id="sb-cnt">0</b> из ${k} · одна ошибка заканчивает цепочку</div>
-        <div id="sb-pool" class="tg-pool"></div>
+        <div class="task-q">Метель слов: собери ${r === 1 ? 'строчку' : `строчки 1–${r}`} по порядку</div>
+        <div class="tg-cap">Слов: <b id="sb-cnt">0</b> из ${k} · ошибок: <b id="sb-err">${S.errs}</b> из ${SNOW_LIVES}</div>
+        <div id="sb-pool" class="tg-pool tg-blizzard"></div>
         <div class="tg-cap sm">Уже нажато:</div>
         <div id="sb-strip" class="task-vis tg-strip"></div>`;
       const poolEl = $('sb-pool');
       pool.forEach(w => {
         const b = document.createElement('button');
-        b.className = 'opt tg-opt'; b.textContent = w;
-        b.onclick = () => tap(k, b, w);
+        b.className = 'opt tg-opt tg-snow'; b.textContent = w;
+        b.onclick = () => tap(b, w);
         poolEl.appendChild(b);
       });
       refresh();
@@ -1223,52 +1196,55 @@
         : '<span class="tg-empty">пока пусто</span>';
       $('sb-cnt').textContent = S.taps.length;
     };
-    const tap = (k, b, w) => {
+    const tap = (b, w) => {
       if (!snowAlive(S) || b.disabled) return;
       const pos = S.taps.length;
+      if (w !== S.words[pos]) {                              // ошибка: слово не засчитывается; последняя ошибка — конец
+        S.errs++; S.bad = { pos, word: w };
+        if (S.errs >= SNOW_LIVES) return end(false, pos);
+        b.disabled = true; b.classList.add('wrong');         // неверное слово гаснет, выбор продолжается
+        $('sb-err').textContent = S.errs;
+        return;
+      }
       S.taps.push(w);
-      if (w !== S.words[pos]) return end(false, k, pos);      // первая ошибка — конец
       b.disabled = true;
       refresh();
-      if (S.taps.length === k) passed(k);
+      if (S.taps.length === S.words.length) passed();
     };
 
-    /* проверка пройдена: либо конец, либо показ следующих частей */
-    const passed = k => {
-      S.held = k;
-      if (k === S.N) return end(true, k, -1);
-      S.cpi++;
-      S.root.innerHTML = `
-        <div class="task-q">✓ Верно! Цепочка из ${k} частей</div>
-        <div class="task-vis">Продолжаем. Следующая проверка — после части №${S.cps[S.cpi]}.</div>`;
-      S.snowT = setTimeout(() => { if (snowAlive(S)) run(); }, 1300);
+    /* строчки собраны: конец или следующая строчка добавляется к показанным */
+    const passed = () => {
+      S.held = S.r;
+      if (S.r === S.L) return end(true, -1);
+      S.r++;
+      show();
     };
 
     /* итог: вся скороговорка показывается строфами */
-    const end = (ok, k, bad) => {
+    const end = (ok, bad) => {
       STATE.answered = true; STATE.scTot++; if (ok) STATE.scOk++;
-      const held = ok ? S.N : Math.max(S.held, bad);
+      const poem = esc(lines(SN[S.idx]));
       if (ok) {
         S.root.innerHTML = `
-          <div class="task-q">Вся скороговорка — ${S.N} частей без ошибок!</div>
-          <div class="task-vis tg-full lg"><div class="tg-poem">${esc(lines(SN[S.idx]))}</div></div>`;
+          <div class="task-q">Вся скороговорка — ${S.L} ${plural(S.L, 'строчка', 'строчки', 'строчек')} ${S.errs ? `· ошибок: ${S.errs}` : 'без ошибок'}!</div>
+          <div class="task-vis tg-full lg"><div class="tg-poem">${poem}</div></div>`;
       } else {
-        const right = S.words.slice(0, k).map((w, i) => snChip(`${i + 1}. ${esc(w)}`, i === bad ? 'ok cur' : i < bad ? 'ok' : 'idle')).join('');
+        const right = S.words.map((w, i) => snChip(`${i + 1}. ${esc(w)}`, i === bad ? 'ok cur' : i < bad ? 'ok' : 'idle')).join('');
         S.root.innerHTML = `
-          <div class="task-q">Удержано частей подряд: ${held} из ${S.N}</div>
-          <div class="tg-cap">На месте №${bad + 1} ты нажала:</div>
-          <div class="tg-wrap">${snChip(esc(S.taps[bad]), 'no')}</div>
+          <div class="task-q">Ошибок: ${SNOW_LIVES}. Собрано строчек: ${S.held} из ${S.L}</div>
+          <div class="tg-cap">На последней ошибке, на месте №${bad + 1}, ты нажала:</div>
+          <div class="tg-wrap">${snChip(esc(S.bad.word), 'no')}</div>
           <div class="tg-cap">а нужно было:</div>
           <div class="tg-wrap">${snChip(esc(S.words[bad]), 'ok')}</div>
-          <div class="tg-cap">Правильная цепочка (${k} частей), нужная часть обведена:</div>
+          <div class="tg-cap">Правильный порядок слов, нужное слово обведено:</div>
           <div class="task-vis tg-wrap">${right}</div>
           <div class="tg-cap">Вся скороговорка целиком:</div>
-          <div class="task-vis tg-full"><div class="tg-poem">${esc(lines(SN[S.idx]))}</div></div>`;
+          <div class="task-vis tg-full"><div class="tg-poem">${poem}</div></div>`;
       }
       if (STATE.curTask) STATE.curTask.explain = ok
-        ? `Скороговорка из ${S.N} частей воспроизведена без ошибок.`
-        : `Удержано частей подряд: ${held} из ${S.N}. Ошибка на месте №${bad + 1}.`;
-      showFb(ok, ok ? '' : `часть №${bad + 1}: «${S.words[bad]}»`);
+        ? `Скороговорка из ${S.L} строчек собрана, ошибок: ${S.errs}.`
+        : `Собрано строчек: ${S.held} из ${S.L}. Третья ошибка на слове №${bad + 1} при сборке ${S.r === 1 ? 'первой строчки' : `строчек 1–${S.r}`}.`;
+      showFb(ok, ok ? '' : `слово №${bad + 1}: «${S.words[bad]}»`);
       updScore();
       $('nxt-btn').style.display = 'block';
     };
