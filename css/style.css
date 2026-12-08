@@ -444,12 +444,12 @@ button { font-family: inherit; }
 .tg-root[data-lvl="4"] { --tg-lvl: var(--tg-lvl-4); }
 .tg-title   { margin-bottom: .75rem; }
 .tg-muted   { font-size: var(--tg-note-size); color: var(--tg-muted); }
+.tg-root [hidden] { display: none !important; }
+.tg-no      { text-align: center; margin-bottom: 2px; }
 .tg-hint    { margin: 6px 0 8px; text-align: center; }
 .tg-empty   { margin: 18px 0; text-align: center; }
 .tg-row     { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--tg-gap); margin: 8px 0; }
 .tg-center  { display: flex; justify-content: center; margin: 16px 0; }
-.tg-head    { display: flex; align-items: center; justify-content: space-between; gap: var(--tg-gap); margin: 0 0 8px; }
-.tg-tools   { display: flex; align-items: center; justify-content: space-between; gap: var(--tg-gap); margin: 6px 0 2px; }
 .tg-stat    { margin: 2px 0 10px; text-align: center; }
 .tg-fav     { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text2); cursor: pointer; }
 .tg-fav input, .tg-chk input { width: 18px; height: 18px; accent-color: var(--tg-range); }
@@ -480,16 +480,12 @@ button { font-family: inherit; }
 .tg-fnum    { position: absolute; left: 12px; top: 14px; font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; color: var(--tg-muted); }
 
 /* запись голоса, проверка речи, сравнение с прошлой попыткой */
-.tg-step    { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; font-weight: 600; color: var(--text); }
-.tg-mark    { display: inline-block; min-width: 1.2em; font-weight: 700; color: var(--tg-ok-fg); }
+/* ряд 2: кнопки записи и прослушивания — по центру */
+.tg-ctrl    { margin: 12px 0 6px; }
+/* блок 3: обратная связь — текстовый блок по центру */
+.tg-fbk     { max-width: 640px; margin: 6px auto 0; text-align: center; }
 .tg-recmsg  { min-height: 1.4em; margin: 6px 0; text-align: center; font-size: var(--tg-msg-size); color: var(--text2); }
 .tg-recmsg.ok { color: var(--tg-ok-fg); font-weight: 600; }
-.tg-donehint { margin-top: -6px; text-align: center; }
-.tg-aud     { display: none; width: 100%; margin-top: 6px; }
-.tg-aud.show { display: block; }
-.tg-prev    { margin-top: 12px; }
-.tg-prev .tg-muted { margin-bottom: 4px; }
-.tg-prev[hidden], .tg-res[hidden] { display: none; }
 .tg-res     { margin: 12px 0; padding: 12px; text-align: center; background: var(--tg-card-bg); border: 1px solid var(--tg-card-bd); border-radius: var(--tg-radius); }
 .tg-res-icon  { font-size: var(--tg-res-icon); line-height: 1.1; }
 .tg-res-title { margin: 4px 0; font-size: 17px; font-weight: 700; color: var(--text); }
@@ -535,6 +531,17 @@ button { font-family: inherit; }
 .tg-chip.no  { background: var(--tg-no-bg);  border-color: var(--tg-no-bd);  color: var(--tg-no-fg); }
 .tg-chip.tap { background: var(--tg-tap-bg); border-color: var(--tg-tap-bd); color: var(--tg-tap-fg); }
 .tg-chip.cur { outline: 2px solid var(--tg-cur); outline-offset: 1px; }
+
+/* ряд 4 (низ карточки): по центру — «← К выбору», «★ В мой сет», «🎲 Другая»; справа — «Готово» и «Далее →» */
+.tg-nav     { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--tg-gap); margin-top: 18px; }
+.tg-nav-mid { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--tg-gap); }
+.tg-nav-end { grid-column: 3; display: flex; justify-content: flex-end; gap: var(--tg-gap); }
+@media (max-width: 760px) {
+  .tg-nav { grid-template-columns: 1fr; }
+  .tg-nav-mid, .tg-nav-end { grid-column: 1; justify-content: center; }
+}
+/* свой «Далее →» в ряду навигации заменяет кнопку движка (она остаётся в коде и нажимается из нашей) */
+.modal:has(.tg-nav) #nxt-btn { display: none !important; }
 
 /* неактивная кнопка выглядит неактивной (в общих стилях такого состояния нет) */
 .tg-root .btn-sm:disabled, .tg-root .next-btn:disabled { opacity: .45; cursor: default; }
