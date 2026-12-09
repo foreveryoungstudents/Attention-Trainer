@@ -7,10 +7,11 @@
    На уровнях 2–4 клик подсвечивается на долю секунды.
    В нижней панели (между «Верно» и «Далее») — переключатель уровней: на телефоне только цифры 1–4.
    Время каждого прохождения записывается (рекорд по уровню).
+   «Далее» ведёт по сессии через движок (nextTask); уровень меняется
+   переключателем и кнопками уровней карточки (setTaskLevel).
 ═══════════════════════════════════════════════════════════ */
 
 const SCHULTE_SIZE = 5;          // размер поля
-const SCHULTE_WRAP = true;       // после уровня 4 «Далее» возвращает на уровень 1
 const SCHULTE_KEY  = 'attn_schulte_times_v1';
 const SCHULTE_TITLES = { 1: 'классика', 2: 'цвета', 3: 'числа и буквы', 4: 'хаос' };
 
@@ -85,9 +86,9 @@ const CHAOS_STYLES = [
   { cls: '',         fonts: ["'Times New Roman',serif", "'Verdana',sans-serif", "'Trebuchet MS',sans-serif"], sizes: ['14px','18px','22px','26px'], weight: '600' },
   { cls: 's-blue',   fonts: ["'Impact',sans-serif", "'Palatino',serif", "system-ui"], sizes: ['13px','17px','21px','25px'], weight: '700' },
   { cls: 's-amber',  fonts: ["'Courier New',monospace", "'Comic Sans MS',cursive", "'Georgia',serif"], sizes: ['13px','17px','21px','24px'], weight: '600' },
-  { cls: 's-green',  fonts: ["'Arial Black',sans-serif", "'Trebuchet MS',sans-serif", "'Times New Roman',serif"], sizes: ['14px','18px','22px','26px'], weight: '700' },
+  { cls: 's-green',  fonts: ["'Arial Black',sans-serif", "'Trebuchet MS',sans-serif", "'Georgia',serif"], sizes: ['14px','18px','22px','26px'], weight: '700' },
   { cls: 's-coral',  fonts: ["system-ui", "'Impact',sans-serif", "'Georgia',serif"], sizes: ['13px','16px','20px','25px'], weight: '600' },
-  { cls: 's-purple', fonts: ["'Verdana',sans-serif", "'Courier New',monospace", "'Arial Black',sans-serif"], sizes: ['14px','18px','22px','27px'], weight: '700' },
+  { cls: 's-purple', fonts: ["'Verdana',sans-serif", "'Courier New',monospace", "'Georgia',serif"], sizes: ['13px','17px','22px','27px'], weight: '700' },
 ];
 
 const CHAOS_TRANSFORMS = [
@@ -112,32 +113,6 @@ function schulteFlash(el, color, ms) {
   clearTimeout(el._ft);
   el.style.boxShadow = `inset 0 0 0 4px ${color}`;
   el._ft = setTimeout(() => { el.style.boxShadow = ''; }, ms || 300);
-}
-
-/* ── «Далее» → задание следующего уровня ── */
-function schulteNextLevel() {
-  const cur = (STATE.curTask && STATE.curTask.level) || getLvl().id;
-  let nl = cur + 1;
-  if (nl > 4) nl = SCHULTE_WRAP ? 1 : 4;
-  STATE.curTask = makeSchulteTask(nl);
-  STATE.answered = false;
-  const nb = document.getElementById('nxt-btn');
-  if (nb) nb.style.display = 'none';
-  renderSchulte();
-}
-
-// один раз вешаем перехват на кнопку «Далее»; для других категорий она работает как раньше
-function schulteInstallNextHook() {
-  const nb = document.getElementById('nxt-btn');
-  if (!nb || nb.dataset.schulteHook) return;
-  nb.dataset.schulteHook = '1';
-  nb.addEventListener('click', e => {
-    if (STATE.curTask && STATE.curTask.type === 'schulte') {
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      schulteNextLevel();
-    }
-  }, true);
 }
 
 /* ── Переключатель уровней (нижняя панель карточки) ── */
@@ -223,14 +198,12 @@ function schulteUnmountSwitcher() {
   if (SCHULTE_TIMER) { clearInterval(SCHULTE_TIMER); }
 }
 
-// сменить уровень прямо в задании (текущее прохождение сбрасывается, в рекорды не идёт)
+// сменить уровень прямо в задании — через движок: корректный учёт очков
+// (откат/заморозка, порог зачёта) и пересборка задания.
+// force=true: даже тот же уровень — начать прохождение заново.
 function schulteSetLevel(n) {
   if (SCHULTE_TIMER) clearInterval(SCHULTE_TIMER);
-  STATE.curTask = makeSchulteTask(n);
-  STATE.answered = false;
-  const nb = document.getElementById('nxt-btn');
-  if (nb) nb.style.display = 'none';
-  renderSchulte();
+  setTaskLevel(n, true);
   const bt = document.querySelector('.sc-lvl[data-l="' + n + '"]');
   if (bt) bt.focus({ preventScroll: true });   // чтобы можно было листать уровни с клавиатуры
 }
@@ -239,7 +212,6 @@ function schulteSetLevel(n) {
 let SCHULTE_TIMER = null;
 
 function renderSchulte() {
-  schulteInstallNextHook();
   schulteInstallStyles();
 
   const task  = STATE.curTask;
@@ -337,14 +309,14 @@ function renderSchulte() {
 
           const { isBest, rec } = schulteSave(level, time, errors);
           const last = rec.runs.slice(-5).map(x => x.t).join(' · ');
-          let nl = level + 1; if (nl > 4) nl = SCHULTE_WRAP ? 1 : 4;
+          const belowReq = STATE.reqLevel && level < STATE.reqLevel;
 
           const el2 = document.getElementById('sc-time');
           if (el2) el2.innerHTML =
             `Готово за <b>${time}</b> сек · ошибок: ${errors}<br>` +
             (isBest ? '🏆 Новый рекорд!' : `Рекорд: ${rec.best} сек`) +
             `<br><span style="color:var(--text3)">Последние: ${last}</span>` +
-            `<br><span style="color:var(--text3)">Дальше — уровень ${nl}</span>`;
+            (belowReq ? `<br><span style="color:var(--text3)">Уровень ниже выбранного — звезда не засчитана</span>` : '');
 
           STATE.scOk++; STATE.scTot++;
           STATE.answered = true;
