@@ -20,6 +20,7 @@ const LEVELS = [
 /* ─── Global state ─── */
 const STATE = {
   level: 2,           // 1–4
+  reqLevel: null,     // уровень, выбранный перед случайным набором; null = без порога зачёта
   sessCats: [],
   sessIdx: 0,
   curCat: null,
@@ -90,6 +91,10 @@ function showFb(ok, ans) {
   fb.style.display = 'block';
   fb.className = 'feedback ' + (ok ? 'ok' : 'no');
   fb.textContent = ok ? '✓ Верно!' : '✗ Правильный ответ: ' + ans;
+  // Верно, но уровень ниже выбранного для случайного набора — звезда не засчитается
+  if (ok && STATE.reqLevel && STATE.level < STATE.reqLevel) {
+    fb.textContent += ' Уровень ниже выбранного — звезда не засчитана.';
+  }
   // Необязательное пояснение: если задача вернула explain, показываем его под вердиктом
   const ex = STATE.curTask && STATE.curTask.explain;
   if (ex) {
