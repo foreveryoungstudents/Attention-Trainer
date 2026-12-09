@@ -567,3 +567,37 @@ button { font-family: inherit; }
   .tg-frag { padding: 10px 40px; }
 }
 @media (prefers-reduced-motion: reduce) { .tg-dot, .tg-bar { transition: none; } .tg-snow { animation: none; } }
+
+/* ─── Расшифруй слова (js/categories/decode.js) ─── */
+:root {
+  --dc-sym: clamp(18px, 4.4vw, 26px);     /* размер фигуры в словах и в шапке таблицы */
+  --dc-cell: clamp(40px, 10vw, 54px);     /* клетка таблицы-ключа */
+  --dc-slot: clamp(24px, 6vw, 32px);      /* клетка для набранной буквы */
+}
+.dc-theme { text-align: center; font-size: 15px; color: var(--text3); margin: -6px 0 12px; }
+.dc { display: grid; grid-template-columns: 1fr; gap: 18px; justify-items: center; align-items: start; }
+@media (min-width: 820px) { .dc { grid-template-columns: auto minmax(0, 1fr); gap: 32px; justify-items: stretch; } }
+.dc-keywrap { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); border-radius: var(--radius); padding: 10px; justify-self: center; }
+.dc-key { border-collapse: separate; border-spacing: 4px; }
+.dc-key th { padding: 0; text-align: center; vertical-align: middle; color: var(--text); font-weight: 400; }
+.dc-sym { width: var(--dc-sym); height: var(--dc-sym); display: inline-block; vertical-align: middle; color: var(--text); flex: none; }
+.dc-blob { width: calc(var(--dc-sym) * 1.4); height: calc(var(--dc-sym) * 1.4); }
+.dc-cell { width: var(--dc-cell); height: var(--dc-cell); border: 1px solid var(--border2); border-radius: 8px; background: var(--surface); color: var(--text); font-size: calc(var(--dc-cell) * .52); font-weight: 600; font-family: inherit; cursor: pointer; transition: background .12s; padding: 0; }
+.dc-cell:hover:not(:disabled) { background: var(--surface2); }
+.dc-cell:active:not(:disabled) { background: var(--amber-bg); }
+.dc-cell:disabled { cursor: default; opacity: .75; }
+.dc-words { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 780px; justify-self: center; }
+.dc-row { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; padding: 6px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.dc-row.act { border-color: var(--amber-bd); box-shadow: 0 0 0 2px var(--amber-bd) inset; }
+.dc-row.ok  { background: var(--green-bg); border-color: var(--green-bd); cursor: default; }
+.dc-row.no  { background: var(--red-bg);   border-color: var(--red-bd);   cursor: default; }
+.dc-row.is-odd { outline: 2px dashed var(--amber-bd); outline-offset: 2px; }
+.dc-num { order: 0; min-width: 1.8em; font-weight: 700; color: var(--text2); }
+.dc-syms { display: inline-flex; gap: 4px; align-items: center; flex-wrap: nowrap; order: 1; }
+.dc-slots { display: flex; gap: 3px; order: 3; flex: 1 0 100%; padding-left: 2.2em; flex-wrap: nowrap; }
+.dc-slot { width: var(--dc-slot); height: calc(var(--dc-slot) * 1.15); border-bottom: 2px solid var(--border2); display: inline-flex; align-items: center; justify-content: center; font-size: calc(var(--dc-slot) * .72); font-weight: 600; color: var(--text); }
+.dc-odd { order: 2; margin-left: auto; border: 1px solid var(--border2); background: var(--surface2); color: var(--text2); border-radius: 8px; padding: 4px 10px; font-size: 13px; cursor: pointer; font-family: inherit; }
+.dc-odd.on { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber); font-weight: 600; }
+.dc-fix { order: 4; flex-basis: 100%; padding-left: 2.2em; font-weight: 700; color: var(--green); letter-spacing: .08em; }
+.dc-actions { display: flex; gap: 12px; justify-content: center; align-items: center; margin-top: 16px; }
+.dc-actions .next-btn:disabled { opacity: .4; cursor: default; }
