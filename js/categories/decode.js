@@ -140,17 +140,18 @@ function renderDecode() {
   ).join('');
 
   const rows = t.words.map((w, i) => {
-    const syms = [...w].map(ch => dcShapeSvg(t.map[ch].c, t.map[ch].s)).join('');
     const typed = t.typed[i];
-    const slots = [...w].map((_, k) => `<span class="dc-slot">${typed[k] || ''}</span>`).join('');
+    // каждая буква — колонка: фигура строго над своим слотом
+    const cols = [...w].map((ch, k) =>
+      `<span class="dc-col">${dcShapeSvg(t.map[ch].c, t.map[ch].s)}<span class="dc-slot">${typed[k] || ''}</span></span>`
+    ).join('');
     let cls = 'dc-row';
-    if (done) cls += typed === w ? ' ok' : ' no';
-    else if (i === t.active) cls += ' act';
-    if (done && i === t.odd) cls += ' is-odd';
+    if (!done && i === t.active) cls += ' act';
     const oddBtn = t.oddOn
       ? `<button type="button" class="dc-odd${t.sel === i ? ' on' : ''}" data-odd="${i}"${done ? ' disabled' : ''} title="Это слово лишнее">лишнее</button>` : '';
     const fix = done && typed !== w ? `<span class="dc-fix">${w}</span>` : '';
-    return `<div class="${cls}" data-row="${i}"><span class="dc-num">${i + 1}.</span><span class="dc-syms">${syms}</span><span class="dc-slots">${slots}</span>${oddBtn}${fix}</div>`;
+    // background:transparent — убиваем любую заливку строки из внешнего CSS (.dc-row / .ok / .no / .act)
+    return `<div class="${cls}" data-row="${i}" style="display:flex;align-items:center;gap:14px;background:transparent"><span class="dc-num">${i + 1}.</span><span class="dc-syms" style="display:flex;gap:10px">${cols}</span>${oddBtn}${fix}</div>`;
   }).join('');
 
   const q = t.oddOn ? 'Расшифруй слова. Найди и отметь лишнее слово, если оно есть.' : 'Расшифруй слова.';
