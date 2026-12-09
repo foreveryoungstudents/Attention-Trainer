@@ -5,37 +5,19 @@
 /* Сколько карточек в сессии одной категории */
 const CARDS_PER_SESSION = 5;
 
-/* ─── Уровень на главной ───
-   Выбирается кнопками на главной и действует на ВСЮ следующую сессию
-   (и на «Случайный набор», и на открытие категории). Запоминается в браузере.
-   Смена уровня внутри карточки влияет только на это задание;
-   «Далее» всегда возвращает уровень, выбранный на главной. */
-const HOME_LEVEL_KEY = 'attn_home_level_v1';
-const PREV_SESS_KEY  = 'attn_prev_session_v1';
-
-function loadHomeLevel() {
-  try {
-    const v = parseInt(localStorage.getItem(HOME_LEVEL_KEY), 10);
-    if (v >= 1 && v <= LEVELS.length) return v;
-  } catch (e) {}
-  return 2;
-}
-STATE.homeLevel = loadHomeLevel();   // выбранный на главной
-STATE.sessLevel = STATE.homeLevel;   // зафиксированный на старте текущей сессии
-
+/* ─── Level picker render ─── */
 function renderLevelPicker() {
   const lp = document.getElementById('level-picker');
-  if (!lp) return;
+  if (!lp) return;            // общий выбор уровня убран: уровень растёт по заданиям и меняется на карточке
   lp.innerHTML = LEVELS.map(l => `
-    <button type="button" class="lvl-btn${STATE.homeLevel === l.id ? ' active' : ''}" onclick="setHomeLevel(${l.id})">
+    <button class="lvl-btn${STATE.level === l.id ? ' active' : ''}" onclick="setLevel(${l.id})">
       <span class="lvl-dot lvl-${l.id}" aria-hidden="true"></span>
       <span class="lvl-label">${l.label}</span>
     </button>`).join('');
 }
 
-function setHomeLevel(id) {
-  STATE.homeLevel = id;
-  try { localStorage.setItem(HOME_LEVEL_KEY, String(id)); } catch (e) {}
+function setLevel(id) {
+  STATE.level = id;
   renderLevelPicker();
 }
 
@@ -54,30 +36,19 @@ function renderGrid() {
     }).join('')}</div>`).join('');
 }
 
-/* ─── Запуск сессии ───
-   ids — список id категорий (по одной карточке на id).
-   Уровень сессии фиксируется здесь и больше не зависит от смены уровня на карточках. */
-function beginSession(ids, mode) {
-  STATE.sessIds = ids;
-  STATE.sessCats = ids.map(id => CATS[id]);
-  STATE.sessMode = mode;
-  STATE.sessLevel = STATE.homeLevel;
+/* ─── Open single category ───
+   Сессия из CARDS_PER_SESSION карточек одной и той же
+   категории — "Далее" переключает карточки внутри неё,
+   а не сразу выкидывает на экран результата. */
+function openCat(id) {
+  STATE.sessCats = Array(CARDS_PER_SESSION).fill(CATS[id]);
   STATE.sessIdx = 0; STATE.scOk = 0; STATE.scTot = 0; STATE.played = [];
-  STATE.results = [];
-  STATE.sessSaved = false;
-  STATE.sessStart = Date.now();
-  try { localStorage.setItem(PREV_SESS_KEY, JSON.stringify([...new Set(ids)])); } catch (e) {}
   startSess();
 }
 
-/* Одна категория: CARDS_PER_SESSION карточек подряд */
-function openCat(id) {
-  beginSession(Array(CARDS_PER_SESSION).fill(id), 'cat');
-}
-
-/* ─── Случайный набор: RANDOM_SET_SIZE разных категорий ───
-   Категории не повторяются внутри сессии и не повторяют предыдущую сессию.
-   По возможности берутся из разных разделов. Уровень — тот, что выбран на главной. */
+/* ─── Random set: RANDOM_SET_SIZE заданий из разных разделов ───
+   Уровень по умолчанию растёт с номером задания (см. loadTask),
+   категории не повторяются, пустые/несуществующие id пропускаются. */
 const RANDOM_SET_SIZE = 5;
 
 function shuffle(a) {
@@ -89,34 +60,17 @@ function shuffle(a) {
   return arr;
 }
 
-function prevSessionIds() {
-  try { return JSON.parse(localStorage.getItem(PREV_SESS_KEY)) || []; } catch (e) { return []; }
-}
-
-function pickRandomIds(n, exclude) {
-  const ex = new Set(exclude);
-  const chosen = [];
-  // 1-й проход: не больше одной категории из раздела
-  // 2-й проход: добираем из оставшихся, если разделов не хватило
-  for (let pass = 0; pass < 2 && chosen.length < n; pass++) {
-    for (const sec of shuffle(SECTIONS)) {
-      if (chosen.length >= n) break;
-      const free = sec.cats.filter(id => id && CATS[id] && !ex.has(id) && !chosen.includes(id));
-      if (!free.length) continue;
-      if (pass === 0 && sec.cats.some(id => chosen.includes(id))) continue;
-      chosen.push(pick(free));
-    }
-  }
-  return chosen;
-}
-
 function startRandom() {
-  const prev = prevSessionIds();
-  let ids = pickRandomIds(RANDOM_SET_SIZE, prev);
-  // если категорий мало и исключения не оставили выбора — разрешаем повтор с прошлой сессией
-  if (ids.length < RANDOM_SET_SIZE) ids = pickRandomIds(RANDOM_SET_SIZE, ids);
-  if (!ids.length) return;
-  beginSession(ids, 'random');
+  // по одной случайной валидной категории из каждого раздела
+  const picks = SECTIONS
+    .map(sec => sec.cats.filter(id => id && CATS[id]))
+    .filter(ids => ids.length)
+    .map(ids => CATS[pick(ids)]);
+
+  // берём ровно RANDOM_SET_SIZE разных разделов
+  STATE.sessCats = shuffle(picks).slice(0, RANDOM_SET_SIZE);
+  STATE.sessIdx = 0; STATE.scOk = 0; STATE.scTot = 0; STATE.played = [];
+  startSess();
 }
 
 /* ─── Start session ─── */
@@ -136,8 +90,10 @@ function setBadge() {
 }
 
 /* ─── Load next task ─── */
-/* Уровень каждой новой карточки = уровень, выбранный на главной перед стартом сессии.
-   На карточке его можно сменить (только для этого задания); «Далее» вернёт уровень сессии. */
+/* Правило сессии: 5 заданий, уровень по умолчанию растёт с номером задания
+   (1-е — Лёгкий, 2-е — Средний, 3-е — Сложный, 4-е и 5-е — Экстрем).
+   На любой карточке уровень можно сменить; задание, выполненное на любом уровне, = 1 звезда. */
+function defaultLevel() { return clamp(STATE.sessIdx + 1, 1, LEVELS.length); }
 
 function renderTaskLevels() {
   const el = document.getElementById('task-lvl');
@@ -166,7 +122,7 @@ function setTaskLevel(id) {
 
 function loadTask(keepScore) {
   if (!keepScore) {
-    STATE.level = STATE.sessLevel;
+    STATE.level = defaultLevel();
     STATE.frozen = null;
     STATE.baseOk = STATE.scOk; STATE.baseTot = STATE.scTot;
   }
@@ -209,12 +165,6 @@ function loadTask(keepScore) {
 function nextTask() {
   STATE.played.push(STATE.level);
   updScore();                 // применяет freeze, если он был
-  STATE.results.push({
-    id: STATE.sessIds[STATE.sessIdx],
-    name: STATE.curCat.name,
-    level: STATE.level,                       // уровень, на котором задание закончено
-    ok: STATE.scOk > STATE.baseOk             // звезда за это задание получена?
-  });
   STATE.sessIdx++;
   if (STATE.sessIdx < STATE.sessCats.length) {
     STATE.curCat = STATE.sessCats[STATE.sessIdx];
@@ -231,7 +181,6 @@ function nextTask() {
    ровно 1 звезда за каждую верную карточку). */
 function showSummary() {
   stopTimer();
-  saveSessionToJournal(true);
   const pct = STATE.scTot ? Math.round(STATE.scOk / STATE.scTot * 100) : 0;
   const starsFilled = STATE.scTot ? Math.round(STATE.scOk / STATE.scTot * 5) : 0;
   const stars = '★'.repeat(starsFilled) + '☆'.repeat(5 - starsFilled);
@@ -251,7 +200,6 @@ function showSummary() {
 /* ─── Modal close ─── */
 function closeModal() {
   stopTimer();
-  saveSessionToJournal(false);   // незавершённая сессия тоже попадает в дневник, если есть пройденные задания
   document.getElementById('overlay').classList.remove('open');
 }
 function overlayClick(e) {
