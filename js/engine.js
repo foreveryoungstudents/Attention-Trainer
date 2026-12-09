@@ -41,14 +41,18 @@ function renderGrid() {
    категории — "Далее" переключает карточки внутри неё,
    а не сразу выкидывает на экран результата. */
 function openCat(id) {
+  STATE.reqLevel = null;      // обычная сессия: без порога зачёта, уровень растёт с заданием
   STATE.sessCats = Array(CARDS_PER_SESSION).fill(CATS[id]);
   STATE.sessIdx = 0; STATE.scOk = 0; STATE.scTot = 0; STATE.played = [];
+  STATE.frozen = null; STATE.baseOk = 0; STATE.baseTot = 0;
   startSess();
 }
 
 /* ─── Random set: RANDOM_SET_SIZE заданий из разных разделов ───
-   Уровень по умолчанию растёт с номером задания (см. loadTask),
-   категории не повторяются, пустые/несуществующие id пропускаются. */
+   Перед стартом пользователь выбирает уровень; все задания стартуют
+   на нём. Уровень можно менять на карточке и решать задание несколько
+   раз, но звезда засчитывается только за верное решение на уровне не
+   ниже выбранного (STATE.reqLevel). Категории не повторяются. */
 const RANDOM_SET_SIZE = 5;
 
 function shuffle(a) {
@@ -60,16 +64,51 @@ function shuffle(a) {
   return arr;
 }
 
+/* Шаг 1: экран выбора уровня в том же модальном окне */
 function startRandom() {
+  stopTimer();
+  STATE.reqLevel = null;
+  STATE.answered = false;
+  document.getElementById('m-title').textContent = 'Случайный набор';
+  const b = document.getElementById('m-badge');
+  b.textContent = 'выбор уровня';
+  b.style.background = 'var(--surface2)';
+  b.style.color = 'var(--text2)';
+  document.getElementById('sess-lbl').textContent = '';
+  document.getElementById('task-lvl').innerHTML = '';
+  document.getElementById('fb').style.display = 'none';
+  document.getElementById('nxt-btn').style.display = 'none';
+  document.getElementById('sc-ok').textContent = '0';
+  document.getElementById('sc-tot').textContent = '0';
+  document.getElementById('task-area').innerHTML = `
+    <div class="task-q">Выберите уровень<br>
+      <span style="font-size:14px;font-weight:400;color:var(--text2)">
+        Все ${RANDOM_SET_SIZE} заданий будут из разных категорий на этом уровне.
+        Уровень можно менять внутри карточки и решать задание несколько раз —
+        звезда засчитывается за верное решение на выбранном уровне или выше.
+      </span>
+    </div>
+    <div class="opts">
+      ${LEVELS.map(l => `
+        <button type="button" class="opt" onclick="startRandomAt(${l.id})">
+          <span class="lvl-dot lvl-${l.id}" aria-hidden="true"></span> ${l.label}
+        </button>`).join('')}
+    </div>`;
+  document.getElementById('overlay').classList.add('open');
+}
+
+/* Шаг 2: запуск набора на выбранном уровне */
+function startRandomAt(level) {
+  STATE.reqLevel = level;                       // порог зачёта звезды
   // по одной случайной валидной категории из каждого раздела
   const picks = SECTIONS
     .map(sec => sec.cats.filter(id => id && CATS[id]))
     .filter(ids => ids.length)
     .map(ids => CATS[pick(ids)]);
-
   // берём ровно RANDOM_SET_SIZE разных разделов
   STATE.sessCats = shuffle(picks).slice(0, RANDOM_SET_SIZE);
   STATE.sessIdx = 0; STATE.scOk = 0; STATE.scTot = 0; STATE.played = [];
+  STATE.frozen = null; STATE.baseOk = 0; STATE.baseTot = 0;
   startSess();
 }
 
@@ -90,10 +129,14 @@ function setBadge() {
 }
 
 /* ─── Load next task ─── */
-/* Правило сессии: 5 заданий, уровень по умолчанию растёт с номером задания
-   (1-е — Лёгкий, 2-е — Средний, 3-е — Сложный, 4-е и 5-е — Экстрем).
-   На любой карточке уровень можно сменить; задание, выполненное на любом уровне, = 1 звезда. */
-function defaultLevel() { return clamp(STATE.sessIdx + 1, 1, LEVELS.length); }
+/* Случайный набор: все задания стартуют на выбранном уровне (STATE.reqLevel).
+   Обычная сессия: уровень растёт с номером задания (1-е — Лёгкий, … 4-е и 5-е — Экстрем).
+   На любой карточке уровень можно сменить; в случайном наборе звезда засчитывается
+   только за верное решение на уровне не ниже выбранного. */
+function defaultLevel() {
+  if (STATE.reqLevel) return STATE.reqLevel;
+  return clamp(STATE.sessIdx + 1, 1, LEVELS.length);
+}
 
 function renderTaskLevels() {
   const el = document.getElementById('task-lvl');
@@ -106,13 +149,18 @@ function renderTaskLevels() {
 }
 
 /* Смена уровня на карточке: задание генерируется заново.
-   • если за это задание уже получена звезда — повторы счёт не меняют (freeze);
-   • если задание было провалено — неудачная попытка отменяется, звезду ещё можно заработать. */
-function setTaskLevel(id) {
-  if (STATE.level === id) return;
+   • если за это задание уже получена зачётная звезда — повторы счёт не меняют (freeze);
+   • если задание было провалено или решено ниже порога — попытка отменяется, звезду ещё можно заработать.
+   force=true — перегенерировать даже на том же уровне (кнопка «начать заново» у Шульте). */
+function setTaskLevel(id, force) {
+  if (STATE.level === id && !force) return;
   if (STATE.answered) {
-    if (STATE.scOk > STATE.baseOk) STATE.frozen = { ok: STATE.scOk, tot: STATE.scTot };
-    else { STATE.scOk = STATE.baseOk; STATE.scTot = STATE.baseTot; }
+    const qualifies = !STATE.reqLevel || STATE.level >= STATE.reqLevel;
+    if (STATE.scOk > STATE.baseOk && (qualifies || STATE.frozen)) {
+      STATE.frozen = { ok: STATE.scOk, tot: STATE.scTot };
+    } else if (!STATE.frozen) {
+      STATE.scOk = STATE.baseOk; STATE.scTot = STATE.baseTot;
+    }
   }
   STATE.level = id;
   stopTimer();
@@ -131,7 +179,8 @@ function loadTask(keepScore) {
   STATE.curTask = STATE.curCat.gen();
   document.getElementById('sess-lbl').textContent =
     STATE.sessCats.length > 1
-      ? `Задание ${STATE.sessIdx + 1} из ${STATE.sessCats.length}: ${STATE.curCat.name}`
+      ? `Задание ${STATE.sessIdx + 1} из ${STATE.sessCats.length}: ${STATE.curCat.name}` +
+        (STATE.reqLevel ? ` · зачёт: ${LEVELS[STATE.reqLevel - 1].label} и выше` : '')
       : '';
   document.getElementById('fb').style.display = 'none';
   document.getElementById('nxt-btn').style.display = 'none';
@@ -163,6 +212,11 @@ function loadTask(keepScore) {
 
 /* ─── Next task / advance ─── */
 function nextTask() {
+  // Порог зачёта случайного набора: верное решение ниже выбранного уровня звезду не даёт.
+  // Уже замороженная (зачётная) звезда не трогается.
+  if (STATE.reqLevel && !STATE.frozen && STATE.scOk > STATE.baseOk && STATE.level < STATE.reqLevel) {
+    STATE.scOk = STATE.baseOk;
+  }
   STATE.played.push(STATE.level);
   updScore();                 // применяет freeze, если он был
   STATE.sessIdx++;
@@ -177,8 +231,8 @@ function nextTask() {
 
 /* ─── Summary screen ───
    Шкала на 5 звёзд: заполненные звёзды пропорциональны
-   доле верных ответов (при CARDS_PER_SESSION = 5 это
-   ровно 1 звезда за каждую верную карточку). */
+   доле верных ответов (при 5 заданиях это ровно 1 звезда
+   за каждое засчитанное задание). */
 function showSummary() {
   stopTimer();
   const pct = STATE.scTot ? Math.round(STATE.scOk / STATE.scTot * 100) : 0;
@@ -190,6 +244,7 @@ function showSummary() {
       <div class="summary-stars">${stars}</div>
       <div class="summary-score">${STATE.scOk} из ${STATE.scTot}</div>
       <div class="summary-sub">${pct}% верных ответов</div>
+      ${STATE.reqLevel ? `<div style="font-size:14px;color:var(--text3);margin-top:6px">Уровень набора: ${LEVELS[STATE.reqLevel - 1].label} и выше</div>` : ''}
       <div style="font-size:14px;color:var(--text3);margin-top:6px">Уровни заданий: ${dots}</div>
       <button class="next-btn" style="margin-top:1.5rem" onclick="closeModal()">Завершить</button>
     </div>`;
