@@ -64,51 +64,31 @@ function shuffle(a) {
   return arr;
 }
 
-/* ─── Стили экрана выбора уровня (один раз; цвета — из переменных темы) ─── */
+/* ─── Оформление экрана выбора уровня: только контейнер и текст,
+   сами кнопки — родные .lvl-btn приложения, цвета из переменных темы ─── */
 function randInstallStyles() {
   if (document.getElementById('rnd-style')) return;
   const st = document.createElement('style');
   st.id = 'rnd-style';
   st.textContent = `
     .rnd-wrap{display:flex;justify-content:center;padding:6px 0 2px;}
-    .rnd-card{width:min(100%,600px);margin:0 auto;text-align:center;position:relative;overflow:hidden;
-      background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg,18px);
-      padding:clamp(18px,3vw,30px);box-shadow:0 14px 44px rgba(0,0,0,.12);
-      animation:rndIn .35s cubic-bezier(.2,.7,.3,1) both;}
-    .rnd-card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;
-      background:linear-gradient(90deg,#22c55e,#f59e0b,#f97316,#ef4444);}
-    .rnd-eyebrow{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);font-weight:700;margin-bottom:9px;}
-    .rnd-title{font-size:clamp(22px,3.4vw,30px);font-weight:800;color:var(--title,var(--text));margin:0 0 14px;letter-spacing:-.02em;}
-    .rnd-desc{max-width:46ch;margin:0 auto 22px;font-size:14.5px;line-height:1.55;color:var(--text2);text-align:left;
-      background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;}
-    .rnd-levels{display:flex;flex-wrap:nowrap;gap:10px;justify-content:center;align-items:stretch;}
-    .rnd-lvl{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;
-      padding:14px 8px 12px;background:var(--surface);border:1.5px solid var(--border2);border-radius:14px;
-      cursor:pointer;font-family:inherit;color:var(--text);
-      transition:transform .15s,border-color .15s,box-shadow .15s;
-      animation:rndFade .45s both;}
-    .rnd-lvl:nth-child(1){animation-delay:.06s}
-    .rnd-lvl:nth-child(2){animation-delay:.12s}
-    .rnd-lvl:nth-child(3){animation-delay:.18s}
-    .rnd-lvl:nth-child(4){animation-delay:.24s}
-    .rnd-lvl:hover{transform:translateY(-3px);border-color:var(--lv);box-shadow:0 10px 24px color-mix(in srgb,var(--lv) 30%,transparent);}
-    .rnd-lvl:active{transform:translateY(-1px) scale(.98);}
-    .rnd-lvl:focus-visible{outline:2px solid var(--lv);outline-offset:2px;}
-    .rnd-dot{width:14px;height:14px;border-radius:50%;background:var(--lv);box-shadow:0 0 0 4px color-mix(in srgb,var(--lv) 20%,transparent);}
-    .rnd-name{font-size:15px;font-weight:700;line-height:1.1;white-space:nowrap;}
-    .rnd-hint{font-size:11px;color:var(--text3);}
-    @keyframes rndIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-    @keyframes rndFade{from{opacity:0}to{opacity:1}}
-    @media (max-width:560px){
-      .rnd-levels{gap:7px;}
-      .rnd-lvl{padding:11px 4px 10px;border-radius:11px;gap:6px;}
-      .rnd-name{font-size:12.5px;}
-      .rnd-hint{display:none;}
-      .rnd-dot{width:11px;height:11px;}
-      .rnd-desc{font-size:13.5px;}
-    }
-    @media (max-width:380px){ .rnd-name{font-size:11px;} }
-    @media (prefers-reduced-motion:reduce){ .rnd-card,.rnd-lvl{animation:none;} .rnd-lvl{transition:none;} }`;
+    .rnd-card{width:min(100%,640px);margin:0 auto;text-align:center;background:var(--surface);
+      border:1px solid var(--border);border-radius:var(--radius-lg,18px);padding:clamp(18px,3vw,28px);
+      animation:rndIn .3s ease both;}
+    .rnd-eyebrow{font-size:13px;color:var(--text3);margin-bottom:6px;}
+    .rnd-title{font-size:clamp(21px,3vw,27px);font-weight:800;color:var(--title,var(--text));margin:0 0 14px;}
+    .rnd-desc{max-width:52ch;margin:0 auto 20px;font-size:14.5px;line-height:1.55;color:var(--text2);text-align:left;
+      background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius,12px);padding:12px 16px;}
+    .rnd-levels{margin:0;}
+    .rnd-levels .lvl-btn{transition:background .15s,color .15s,border-color .15s,transform .12s;}
+    .rnd-levels .lvl-btn:hover{background:var(--btn-bg);border-color:var(--btn-border);color:var(--btn-text);}
+    .rnd-levels .lvl-btn:active{transform:scale(.97);}
+    .rnd-levels .lvl-label{white-space:nowrap;}
+    .rnd-foot{margin-top:14px;font-size:12.5px;color:var(--text3);}
+    @keyframes rndIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    @media (max-width:600px){ .rnd-levels{gap:6px;} .rnd-levels .lvl-btn{padding:8px 10px;} .rnd-levels .lvl-label{font-size:13px;} }
+    @media (max-width:400px){ .rnd-levels{gap:4px;} .rnd-levels .lvl-btn{padding:7px 8px;} .rnd-levels .lvl-label{font-size:12px;} }
+    @media (prefers-reduced-motion:reduce){ .rnd-card{animation:none;} .rnd-levels .lvl-btn{transition:none;} }`;
   document.head.appendChild(st);
 }
 
@@ -129,21 +109,20 @@ function startRandom() {
   document.getElementById('nxt-btn').style.display = 'none';
   document.getElementById('sc-ok').textContent = '0';
   document.getElementById('sc-tot').textContent = '0';
-  const hues = { 1: '#22c55e', 2: '#f59e0b', 3: '#f97316', 4: '#ef4444' };
   document.getElementById('task-area').innerHTML = `
     <div class="rnd-wrap">
       <div class="rnd-card">
         <div class="rnd-eyebrow">Случайный набор · ${RANDOM_SET_SIZE} заданий из разных категорий</div>
         <h2 class="rnd-title">Выберите уровень</h2>
         <p class="rnd-desc">Все задания стартуют на этом уровне. Внутри карточки уровень можно менять и решать задание несколько раз — звезда засчитывается за верное решение на выбранном уровне или выше.</p>
-        <div class="rnd-levels">
+        <div class="task-lvl rnd-levels">
           ${LEVELS.map(l => `
-            <button type="button" class="rnd-lvl" style="--lv:${hues[l.id]}" onclick="startRandomAt(${l.id})" aria-label="Уровень ${l.id}: ${l.label}">
-              <span class="rnd-dot" aria-hidden="true"></span>
-              <span class="rnd-name">${l.label}</span>
-              <span class="rnd-hint">уровень ${l.id}</span>
+            <button type="button" class="lvl-btn" onclick="startRandomAt(${l.id})" aria-label="Уровень ${l.id}: ${l.label}">
+              <span class="lvl-dot lvl-${l.id}" aria-hidden="true"></span>
+              <span class="lvl-label">${l.label}</span>
             </button>`).join('')}
         </div>
+        <div class="rnd-foot">Уровень можно поменять и внутри карточки.</div>
       </div>
     </div>`;
   document.getElementById('overlay').classList.add('open');
