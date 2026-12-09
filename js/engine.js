@@ -41,14 +41,18 @@ function renderGrid() {
    категории — "Далее" переключает карточки внутри неё,
    а не сразу выкидывает на экран результата. */
 function openCat(id) {
+  STATE.reqLevel = null;      // обычная сессия: без порога зачёта, уровень растёт с заданием
   STATE.sessCats = Array(CARDS_PER_SESSION).fill(CATS[id]);
   STATE.sessIdx = 0; STATE.scOk = 0; STATE.scTot = 0; STATE.played = [];
+  STATE.frozen = null; STATE.baseOk = 0; STATE.baseTot = 0;
   startSess();
 }
 
 /* ─── Random set: RANDOM_SET_SIZE заданий из разных разделов ───
-   Уровень по умолчанию растёт с номером задания (см. loadTask),
-   категории не повторяются, пустые/несуществующие id пропускаются. */
+   Перед стартом пользователь выбирает уровень; все задания стартуют
+   на нём. Уровень можно менять на карточке и решать задание несколько
+   раз, но звезда засчитывается только за верное решение на уровне не
+   ниже выбранного (STATE.reqLevel). Категории не повторяются. */
 const RANDOM_SET_SIZE = 5;
 
 function shuffle(a) {
@@ -60,16 +64,103 @@ function shuffle(a) {
   return arr;
 }
 
+/* ─── Стили экрана выбора уровня (один раз; цвета — из переменных темы) ─── */
+function randInstallStyles() {
+  if (document.getElementById('rnd-style')) return;
+  const st = document.createElement('style');
+  st.id = 'rnd-style';
+  st.textContent = `
+    .rnd-wrap{display:flex;justify-content:center;padding:6px 0 2px;}
+    .rnd-card{width:min(100%,600px);margin:0 auto;text-align:center;position:relative;overflow:hidden;
+      background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg,18px);
+      padding:clamp(18px,3vw,30px);box-shadow:0 14px 44px rgba(0,0,0,.12);
+      animation:rndIn .35s cubic-bezier(.2,.7,.3,1) both;}
+    .rnd-card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;
+      background:linear-gradient(90deg,#22c55e,#f59e0b,#f97316,#ef4444);}
+    .rnd-eyebrow{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);font-weight:700;margin-bottom:9px;}
+    .rnd-title{font-size:clamp(22px,3.4vw,30px);font-weight:800;color:var(--title,var(--text));margin:0 0 14px;letter-spacing:-.02em;}
+    .rnd-desc{max-width:46ch;margin:0 auto 22px;font-size:14.5px;line-height:1.55;color:var(--text2);text-align:left;
+      background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;}
+    .rnd-levels{display:flex;flex-wrap:nowrap;gap:10px;justify-content:center;align-items:stretch;}
+    .rnd-lvl{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;
+      padding:14px 8px 12px;background:var(--surface);border:1.5px solid var(--border2);border-radius:14px;
+      cursor:pointer;font-family:inherit;color:var(--text);
+      transition:transform .15s,border-color .15s,box-shadow .15s;
+      animation:rndFade .45s both;}
+    .rnd-lvl:nth-child(1){animation-delay:.06s}
+    .rnd-lvl:nth-child(2){animation-delay:.12s}
+    .rnd-lvl:nth-child(3){animation-delay:.18s}
+    .rnd-lvl:nth-child(4){animation-delay:.24s}
+    .rnd-lvl:hover{transform:translateY(-3px);border-color:var(--lv);box-shadow:0 10px 24px color-mix(in srgb,var(--lv) 30%,transparent);}
+    .rnd-lvl:active{transform:translateY(-1px) scale(.98);}
+    .rnd-lvl:focus-visible{outline:2px solid var(--lv);outline-offset:2px;}
+    .rnd-dot{width:14px;height:14px;border-radius:50%;background:var(--lv);box-shadow:0 0 0 4px color-mix(in srgb,var(--lv) 20%,transparent);}
+    .rnd-name{font-size:15px;font-weight:700;line-height:1.1;white-space:nowrap;}
+    .rnd-hint{font-size:11px;color:var(--text3);}
+    @keyframes rndIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+    @keyframes rndFade{from{opacity:0}to{opacity:1}}
+    @media (max-width:560px){
+      .rnd-levels{gap:7px;}
+      .rnd-lvl{padding:11px 4px 10px;border-radius:11px;gap:6px;}
+      .rnd-name{font-size:12.5px;}
+      .rnd-hint{display:none;}
+      .rnd-dot{width:11px;height:11px;}
+      .rnd-desc{font-size:13.5px;}
+    }
+    @media (max-width:380px){ .rnd-name{font-size:11px;} }
+    @media (prefers-reduced-motion:reduce){ .rnd-card,.rnd-lvl{animation:none;} .rnd-lvl{transition:none;} }`;
+  document.head.appendChild(st);
+}
+
+/* Шаг 1: экран выбора уровня в том же модальном окне */
 function startRandom() {
+  randInstallStyles();
+  stopTimer();
+  STATE.reqLevel = null;
+  STATE.answered = false;
+  document.getElementById('m-title').textContent = 'Случайный набор';
+  const b = document.getElementById('m-badge');
+  b.textContent = 'выбор уровня';
+  b.style.background = 'var(--surface2)';
+  b.style.color = 'var(--text2)';
+  document.getElementById('sess-lbl').textContent = '';
+  document.getElementById('task-lvl').innerHTML = '';
+  document.getElementById('fb').style.display = 'none';
+  document.getElementById('nxt-btn').style.display = 'none';
+  document.getElementById('sc-ok').textContent = '0';
+  document.getElementById('sc-tot').textContent = '0';
+  const hues = { 1: '#22c55e', 2: '#f59e0b', 3: '#f97316', 4: '#ef4444' };
+  document.getElementById('task-area').innerHTML = `
+    <div class="rnd-wrap">
+      <div class="rnd-card">
+        <div class="rnd-eyebrow">Случайный набор · ${RANDOM_SET_SIZE} заданий из разных категорий</div>
+        <h2 class="rnd-title">Выберите уровень</h2>
+        <p class="rnd-desc">Все задания стартуют на этом уровне. Внутри карточки уровень можно менять и решать задание несколько раз — звезда засчитывается за верное решение на выбранном уровне или выше.</p>
+        <div class="rnd-levels">
+          ${LEVELS.map(l => `
+            <button type="button" class="rnd-lvl" style="--lv:${hues[l.id]}" onclick="startRandomAt(${l.id})" aria-label="Уровень ${l.id}: ${l.label}">
+              <span class="rnd-dot" aria-hidden="true"></span>
+              <span class="rnd-name">${l.label}</span>
+              <span class="rnd-hint">уровень ${l.id}</span>
+            </button>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('overlay').classList.add('open');
+}
+
+/* Шаг 2: запуск набора на выбранном уровне */
+function startRandomAt(level) {
+  STATE.reqLevel = level;                       // порог зачёта звезды
   // по одной случайной валидной категории из каждого раздела
   const picks = SECTIONS
     .map(sec => sec.cats.filter(id => id && CATS[id]))
     .filter(ids => ids.length)
     .map(ids => CATS[pick(ids)]);
-
   // берём ровно RANDOM_SET_SIZE разных разделов
   STATE.sessCats = shuffle(picks).slice(0, RANDOM_SET_SIZE);
   STATE.sessIdx = 0; STATE.scOk = 0; STATE.scTot = 0; STATE.played = [];
+  STATE.frozen = null; STATE.baseOk = 0; STATE.baseTot = 0;
   startSess();
 }
 
@@ -90,10 +181,14 @@ function setBadge() {
 }
 
 /* ─── Load next task ─── */
-/* Правило сессии: 5 заданий, уровень по умолчанию растёт с номером задания
-   (1-е — Лёгкий, 2-е — Средний, 3-е — Сложный, 4-е и 5-е — Экстрем).
-   На любой карточке уровень можно сменить; задание, выполненное на любом уровне, = 1 звезда. */
-function defaultLevel() { return clamp(STATE.sessIdx + 1, 1, LEVELS.length); }
+/* Случайный набор: все задания стартуют на выбранном уровне (STATE.reqLevel).
+   Обычная сессия: уровень растёт с номером задания (1-е — Лёгкий, … 4-е и 5-е — Экстрем).
+   На любой карточке уровень можно сменить; в случайном наборе звезда засчитывается
+   только за верное решение на уровне не ниже выбранного. */
+function defaultLevel() {
+  if (STATE.reqLevel) return STATE.reqLevel;
+  return clamp(STATE.sessIdx + 1, 1, LEVELS.length);
+}
 
 function renderTaskLevels() {
   const el = document.getElementById('task-lvl');
@@ -106,13 +201,18 @@ function renderTaskLevels() {
 }
 
 /* Смена уровня на карточке: задание генерируется заново.
-   • если за это задание уже получена звезда — повторы счёт не меняют (freeze);
-   • если задание было провалено — неудачная попытка отменяется, звезду ещё можно заработать. */
-function setTaskLevel(id) {
-  if (STATE.level === id) return;
+   • если за это задание уже получена зачётная звезда — повторы счёт не меняют (freeze);
+   • если задание было провалено или решено ниже порога — попытка отменяется, звезду ещё можно заработать.
+   force=true — перегенерировать даже на том же уровне (кнопка «начать заново» у Шульте). */
+function setTaskLevel(id, force) {
+  if (STATE.level === id && !force) return;
   if (STATE.answered) {
-    if (STATE.scOk > STATE.baseOk) STATE.frozen = { ok: STATE.scOk, tot: STATE.scTot };
-    else { STATE.scOk = STATE.baseOk; STATE.scTot = STATE.baseTot; }
+    const qualifies = !STATE.reqLevel || STATE.level >= STATE.reqLevel;
+    if (STATE.scOk > STATE.baseOk && (qualifies || STATE.frozen)) {
+      STATE.frozen = { ok: STATE.scOk, tot: STATE.scTot };
+    } else if (!STATE.frozen) {
+      STATE.scOk = STATE.baseOk; STATE.scTot = STATE.baseTot;
+    }
   }
   STATE.level = id;
   stopTimer();
@@ -131,7 +231,8 @@ function loadTask(keepScore) {
   STATE.curTask = STATE.curCat.gen();
   document.getElementById('sess-lbl').textContent =
     STATE.sessCats.length > 1
-      ? `Задание ${STATE.sessIdx + 1} из ${STATE.sessCats.length}: ${STATE.curCat.name}`
+      ? `Задание ${STATE.sessIdx + 1} из ${STATE.sessCats.length}: ${STATE.curCat.name}` +
+        (STATE.reqLevel ? ` · зачёт: ${LEVELS[STATE.reqLevel - 1].label} и выше` : '')
       : '';
   document.getElementById('fb').style.display = 'none';
   document.getElementById('nxt-btn').style.display = 'none';
@@ -163,6 +264,11 @@ function loadTask(keepScore) {
 
 /* ─── Next task / advance ─── */
 function nextTask() {
+  // Порог зачёта случайного набора: верное решение ниже выбранного уровня звезду не даёт.
+  // Уже замороженная (зачётная) звезда не трогается.
+  if (STATE.reqLevel && !STATE.frozen && STATE.scOk > STATE.baseOk && STATE.level < STATE.reqLevel) {
+    STATE.scOk = STATE.baseOk;
+  }
   STATE.played.push(STATE.level);
   updScore();                 // применяет freeze, если он был
   STATE.sessIdx++;
@@ -177,8 +283,8 @@ function nextTask() {
 
 /* ─── Summary screen ───
    Шкала на 5 звёзд: заполненные звёзды пропорциональны
-   доле верных ответов (при CARDS_PER_SESSION = 5 это
-   ровно 1 звезда за каждую верную карточку). */
+   доле верных ответов (при 5 заданиях это ровно 1 звезда
+   за каждое засчитанное задание). */
 function showSummary() {
   stopTimer();
   const pct = STATE.scTot ? Math.round(STATE.scOk / STATE.scTot * 100) : 0;
@@ -190,6 +296,7 @@ function showSummary() {
       <div class="summary-stars">${stars}</div>
       <div class="summary-score">${STATE.scOk} из ${STATE.scTot}</div>
       <div class="summary-sub">${pct}% верных ответов</div>
+      ${STATE.reqLevel ? `<div style="font-size:14px;color:var(--text3);margin-top:6px">Уровень набора: ${LEVELS[STATE.reqLevel - 1].label} и выше</div>` : ''}
       <div style="font-size:14px;color:var(--text3);margin-top:6px">Уровни заданий: ${dots}</div>
       <button class="next-btn" style="margin-top:1.5rem" onclick="closeModal()">Завершить</button>
     </div>`;
