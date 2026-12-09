@@ -6,7 +6,7 @@
 
 const SECTIONS = [
   { label: 'Гибкость',                   cats: ['bihem_hand','stroop','recall_prev'] },
-  { label: 'Внимание',                   cats: ['schulte5','focus','grid_search','diff'] },
+  { label: 'Внимание',                   cats: ['schulte5','focus','grid_search','diff','decode'] },
   { label: 'Память',                      cats: ['grid_memory', 'memory', 'snowball'] },
   { label: 'Речь и словесное внимание',   cats: ['tongue','anagram'] },
   { label: 'Математика',                  cats: ['oral_math','sequence'] },
