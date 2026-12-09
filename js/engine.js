@@ -64,31 +64,44 @@ function shuffle(a) {
   return arr;
 }
 
-/* ─── Оформление экрана выбора уровня: только контейнер и текст,
-   сами кнопки — родные .lvl-btn приложения, цвета из переменных темы ─── */
+/* ─── Стили экрана выбора уровня (один раз).
+   Кнопки — штатные .lvl-btn приложения; здесь только раскладка,
+   ограниченная панель текста и отклик при наведении (цвета темы). ─── */
 function randInstallStyles() {
   if (document.getElementById('rnd-style')) return;
   const st = document.createElement('style');
   st.id = 'rnd-style';
   st.textContent = `
     .rnd-wrap{display:flex;justify-content:center;padding:6px 0 2px;}
-    .rnd-card{width:min(100%,640px);margin:0 auto;text-align:center;background:var(--surface);
-      border:1px solid var(--border);border-radius:var(--radius-lg,18px);padding:clamp(18px,3vw,28px);
-      animation:rndIn .3s ease both;}
-    .rnd-eyebrow{font-size:13px;color:var(--text3);margin-bottom:6px;}
-    .rnd-title{font-size:clamp(21px,3vw,27px);font-weight:800;color:var(--title,var(--text));margin:0 0 14px;}
+    .rnd-box{width:min(100%,640px);margin:0 auto;text-align:center;animation:rndIn .3s cubic-bezier(.2,.7,.3,1) both;}
+    .rnd-eyebrow{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);font-weight:700;margin-bottom:8px;}
+    .rnd-title{font-size:clamp(22px,3.4vw,28px);font-weight:800;color:var(--title,var(--text));margin:0 0 14px;letter-spacing:-.02em;}
     .rnd-desc{max-width:52ch;margin:0 auto 20px;font-size:14.5px;line-height:1.55;color:var(--text2);text-align:left;
-      background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius,12px);padding:12px 16px;}
-    .rnd-levels{margin:0;}
-    .rnd-levels .lvl-btn{transition:background .15s,color .15s,border-color .15s,transform .12s;}
-    .rnd-levels .lvl-btn:hover{background:var(--btn-bg);border-color:var(--btn-border);color:var(--btn-text);}
-    .rnd-levels .lvl-btn:active{transform:scale(.97);}
-    .rnd-levels .lvl-label{white-space:nowrap;}
-    .rnd-foot{margin-top:14px;font-size:12.5px;color:var(--text3);}
-    @keyframes rndIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-    @media (max-width:600px){ .rnd-levels{gap:6px;} .rnd-levels .lvl-btn{padding:8px 10px;} .rnd-levels .lvl-label{font-size:13px;} }
-    @media (max-width:400px){ .rnd-levels{gap:4px;} .rnd-levels .lvl-btn{padding:7px 8px;} .rnd-levels .lvl-label{font-size:12px;} }
-    @media (prefers-reduced-motion:reduce){ .rnd-card{animation:none;} .rnd-levels .lvl-btn{transition:none;} }`;
+      background:var(--surface);border:1px solid var(--border);border-radius:var(--radius,12px);padding:14px 18px;}
+    .rnd-row{display:flex;flex-wrap:nowrap;gap:10px;justify-content:center;align-items:center;margin-top:4px;}
+    .rnd-row .lvl-btn{cursor:pointer;}
+    .rnd-row .lvl-btn:hover,.rnd-row .lvl-btn:focus-visible{background:var(--btn-bg);border-color:var(--btn-border);color:var(--btn-text);}
+    .rnd-row .lvl-btn:hover .lvl-label,.rnd-row .lvl-btn:focus-visible .lvl-label{color:var(--btn-text);}
+    .rnd-row .lvl-btn:focus-visible{outline:2px solid var(--blue-bd);outline-offset:2px;}
+    .rnd-row .lvl-btn:active{transform:scale(.97);}
+    @keyframes rndIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    @media (max-width:600px){
+      .rnd-row{gap:7px;}
+      .rnd-row .lvl-btn{padding:9px 10px;gap:7px;}
+      .rnd-row .lvl-label{font-size:14px;}
+      .rnd-desc{font-size:13.5px;}
+    }
+    @media (max-width:430px){
+      .rnd-row{gap:5px;}
+      .rnd-row .lvl-btn{padding:8px 6px;gap:5px;}
+      .rnd-row .lvl-label{font-size:12px;}
+      .rnd-row .lvl-dot{width:9px;height:9px;}
+    }
+    @media (max-width:360px){
+      .rnd-row .lvl-label{font-size:11px;}
+      .rnd-row .lvl-btn{padding:7px 4px;gap:4px;}
+    }
+    @media (prefers-reduced-motion:reduce){ .rnd-box{animation:none;} .rnd-row .lvl-btn:active{transform:none;} }`;
   document.head.appendChild(st);
 }
 
@@ -111,18 +124,17 @@ function startRandom() {
   document.getElementById('sc-tot').textContent = '0';
   document.getElementById('task-area').innerHTML = `
     <div class="rnd-wrap">
-      <div class="rnd-card">
+      <div class="rnd-box">
         <div class="rnd-eyebrow">Случайный набор · ${RANDOM_SET_SIZE} заданий из разных категорий</div>
         <h2 class="rnd-title">Выберите уровень</h2>
         <p class="rnd-desc">Все задания стартуют на этом уровне. Внутри карточки уровень можно менять и решать задание несколько раз — звезда засчитывается за верное решение на выбранном уровне или выше.</p>
-        <div class="task-lvl rnd-levels">
+        <div class="rnd-row">
           ${LEVELS.map(l => `
             <button type="button" class="lvl-btn" onclick="startRandomAt(${l.id})" aria-label="Уровень ${l.id}: ${l.label}">
               <span class="lvl-dot lvl-${l.id}" aria-hidden="true"></span>
               <span class="lvl-label">${l.label}</span>
             </button>`).join('')}
         </div>
-        <div class="rnd-foot">Уровень можно поменять и внутри карточки.</div>
       </div>
     </div>`;
   document.getElementById('overlay').classList.add('open');
