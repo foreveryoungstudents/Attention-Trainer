@@ -12,16 +12,14 @@
    Свои слова — в DC_THEMES (слова заглавными, без Ъ и Ё; в слове должно быть не больше 20 разных букв суммарно на задание).
 ═══════════════════════════════════════════════════════════ */
 
-const DC_SHAPES = ['tri', 'dia', 'cir', 'inv', 'sq'];          // △ ◇ ○ ▽ □  (порядок столбцов на уровнях 1–3)
-const DC_COLORS = ['red', 'green', 'yellow', 'blue'];          // порядок строк на уровнях 1–3
+const DC_SHAPES = ['tri', 'dia', 'cir', 'inv', 'sq'];
+const DC_COLORS = ['red', 'green', 'yellow', 'blue'];
 const DC_FILL   = { red: '#d93a2f', green: '#2f9e55', yellow: '#f2d92b', blue: '#2b5fc2', none: 'none' };
 const DC_COLOR_NAME = { red: 'красный', green: 'зелёный', yellow: 'жёлтый', blue: 'синий' };
 const DC_SHAPE_NAME = { tri: 'треугольник', dia: 'ромб', cir: 'круг', inv: 'перевёрнутый треугольник', sq: 'квадрат' };
-const DC_CELLS = DC_SHAPES.length * DC_COLORS.length;          // 20 клеток = максимум разных букв в одном задании
-const DC_ALPHABET = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯЫЬ'.split('');   // откуда берутся «лишние» буквы для заполнения таблицы
+const DC_CELLS = DC_SHAPES.length * DC_COLORS.length;
+const DC_ALPHABET = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯЫЬ'.split('');
 
-/* Параметры уровней: n — слов в задании, min/max — длина слов, odd — вероятность лишнего слова, theme — подписана ли тема,
-   shuffleAxes — перемешать порядок строк и столбцов таблицы */
 const DC_LEVELS = {
   1: { n: 4, min: 3, max: 5, odd: 0,   theme: true,  shuffleAxes: false },
   2: { n: 5, min: 4, max: 7, odd: 0,   theme: true,  shuffleAxes: false },
@@ -29,7 +27,6 @@ const DC_LEVELS = {
   4: { n: 7, min: 3, max: 9, odd: 0.6, theme: false, shuffleAxes: true  },
 };
 
-/* Темы. group — «родня»: лишнее слово берётся только из темы ДРУГОЙ группы (чтобы оно было заведомо лишним) */
 const DC_THEMES = [
   { name: 'Продукты питания', group: 'food', words: ['МОЛОКО','ХЛЕБ','МАСЛО','СОЛЬ','СЫР','МУКА','КОЛБАСА','МАКАРОНЫ','КЕФИР','БУЛКА','СОСИСКИ','РИС','САХАР','ЯЙЦО','ТВОРОГ','КАША','ВАРЕНЬЕ','ЙОГУРТ','СМЕТАНА','ПЕЧЕНЬЕ'] },
   { name: 'Овощи и фрукты', group: 'food', words: ['ЯБЛОКО','ГРУША','БАНАН','ЛИМОН','АПЕЛЬСИН','МОРКОВЬ','КАПУСТА','ЛУК','ТОМАТ','ОГУРЕЦ','КАРТОФЕЛЬ','СВЕКЛА','ПЕРЕЦ','СЛИВА','ВИШНЯ','АРБУЗ','ДЫНЯ','ЧЕСНОК','ПЕРСИК','АНАНАС'] },
@@ -43,20 +40,18 @@ const DC_THEMES = [
   { name: 'Цветы', group: 'nature', words: ['РОМАШКА','РОЗА','ТЮЛЬПАН','ЛАНДЫШ','ВАСИЛЕК','МАК','ОРХИДЕЯ','НАРЦИСС','ПИОН','ГВОЗДИКА','ЛИЛИЯ','ФИАЛКА','ПОДСОЛНУХ','ЖАСМИН','СИРЕНЬ'] },
 ];
 
-/* ── Категория ── */
 CATS.decode = {
   name: 'Расшифруй слова', desc: 'фигуры и цвета → буквы; найди лишнее слово',
   icon: '🔑', bg: '#ede4f6', fg: '#4a2a6b',
   gen() { return makeDecodeTask(getLvl().id); }
 };
 
-/* ── Генерация ── */
 const dcUniq = (a) => [...new Set(a)];
 
 function dcPickWords(level) {
   const L = DC_LEVELS[level];
   for (let attempt = 0; attempt < 60; attempt++) {
-    const relax = attempt >= 40;                                    // в крайнем случае — на одно слово меньше
+    const relax = attempt >= 40;
     const th = pick(DC_THEMES);
     const wantOdd = Math.random() < L.odd;
     const needMain = Math.max(3, L.n - (wantOdd ? 1 : 0) - (relax ? 1 : 0));
@@ -77,7 +72,7 @@ function dcPickWords(level) {
     }
     return { th, chosen, odd };
   }
-  const th = DC_THEMES[0];                                          // запасной вариант — не должен понадобиться
+  const th = DC_THEMES[0];
   return { th, chosen: ['МОЛОКО', 'ХЛЕБ', 'МАСЛО', 'СОЛЬ'], odd: null };
 }
 
@@ -91,13 +86,12 @@ function makeDecodeTask(level) {
   const colors = L.shuffleAxes ? shu(DC_COLORS) : DC_COLORS.slice();
   const shapes = L.shuffleAxes ? shu(DC_SHAPES) : DC_SHAPES.slice();
 
-  // буквы таблицы: все буквы слов + случайные до 20 клеток
   const need = dcUniq(words.join('').split(''));
   const fill = shu(DC_ALPHABET.filter(c => !need.includes(c))).slice(0, DC_CELLS - need.length);
   const letters = shu([...need, ...fill]);
 
   const cells = colors.map(() => []);
-  const map = {};                                                   // буква → {c, s}
+  const map = {};
   letters.forEach((ch, i) => {
     const ci = Math.floor(i / shapes.length), si = i % shapes.length;
     cells[ci][si] = ch;
@@ -113,7 +107,6 @@ function makeDecodeTask(level) {
   };
 }
 
-/* ── Рисунки ── */
 function dcShapeSvg(c, s, extra) {
   const body = {
     tri: '<polygon points="12,3 22,21 2,21"/>',
@@ -128,7 +121,6 @@ function dcBlobSvg(c) {
   return `<svg class="dc-sym dc-blob" viewBox="0 0 24 24" fill="${DC_FILL[c]}" stroke="currentColor" stroke-width="1.2" role="img" aria-label="${DC_COLOR_NAME[c]}"><path d="M4.5 9c1-3.7 6-5.5 9.5-4s6.5 1 6.5 5.2-3 4.3-3.6 7.3-5.2 4.8-8.4 2.6S3.2 14 4.5 9z"/></svg>`;
 }
 
-/* ── Экран задания ── */
 function renderDecode() {
   const t = STATE.curTask, area = document.getElementById('task-area');
   const done = t.checked;
@@ -141,7 +133,6 @@ function renderDecode() {
 
   const rows = t.words.map((w, i) => {
     const typed = t.typed[i];
-    // каждая буква — колонка: фигура, а ровно под ней — её слот с буквой
     const cols = [...w].map((ch, k) =>
       `<span class="dc-col" style="display:flex;flex-direction:column;align-items:center">${dcShapeSvg(t.map[ch].c, t.map[ch].s)}<span class="dc-slot">${typed[k] || ''}</span></span>`
     ).join('');
@@ -152,8 +143,7 @@ function renderDecode() {
     const oddBtn = t.oddOn
       ? `<button type="button" class="dc-odd${t.sel === i ? ' on' : ''}" data-odd="${i}"${done ? ' disabled' : ''} title="Это слово лишнее">лишнее</button>` : '';
     const fix = done && typed !== w ? `<span class="dc-fix">${w}</span>` : '';
-    // background:transparent — залишку из CSS не видно; border-width/outline-width:1px — тонкая рамка у активного блока
-    const style = `background:transparent;${i === t.active && !done ? 'border-width:1px; outline-width:1px;' : ''}`;
+    const style = `background:transparent;${i === t.active && !done ? 'border-width:1px; outline-width:1px; box-shadow:0 0 0 1px var(--amber-bd) inset !important;' : ''}`;
     return `<div class="${cls}" data-row="${i}" style="${style}"><span class="dc-num">${i + 1}.</span><span class="dc-syms" style="display:flex;gap:10px;align-items:flex-start">${cols}</span>${oddBtn}${fix}</div>`;
   }).join('');
 
@@ -184,8 +174,7 @@ function renderDecode() {
   const ck = document.getElementById('dc-check'); if (ck) ck.onclick = dcCheck;
 }
 
-/* ── Ввод ── */
-function dcNextOpen(t, from) {                                      // ближайшее слово после from (по кругу), где ещё есть пустые места
+function dcNextOpen(t, from) {
   for (let k = 1; k <= t.words.length; k++) {
     const j = (from + k) % t.words.length;
     if (t.typed[j].length < t.words[j].length) return j;
@@ -210,7 +199,7 @@ function dcType(ch) {
 function dcBack() {
   const t = STATE.curTask;
   if (!t || t.type !== 'decode' || t.checked || STATE.answered) return;
-  if (!t.typed[t.active]) {                                         // пусто — шаг назад к слову, где что-то набрано
+  if (!t.typed[t.active]) {
     for (let k = 1; k < t.words.length; k++) {
       const j = (t.active - k + t.words.length) % t.words.length;
       if (t.typed[j]) { t.active = j; break; }
@@ -220,7 +209,6 @@ function dcBack() {
   renderDecode();
 }
 
-/* ── Проверка ── */
 function dcCheck() {
   const t = STATE.curTask;
   if (!t || t.type !== 'decode' || t.checked || STATE.answered) return;
@@ -240,7 +228,6 @@ function dcCheck() {
   document.getElementById('nxt-btn').style.display = 'block';
 }
 
-/* ── Клавиатура: буквы из таблицы, Backspace, Enter ── */
 document.addEventListener('keydown', e => {
   const t = STATE.curTask;
   if (!t || t.type !== 'decode' || t.checked || STATE.answered) return;
