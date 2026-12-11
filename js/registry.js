@@ -11,7 +11,7 @@ const SECTIONS = [
   { label: 'Речь и словесное внимание',   cats: ['tongue','anagram','text_recall'] },
   { label: 'Математика',                  cats: ['oral_math','sequence'] },
   { label: 'Последовательности',          cats: ['matrix_logic','pattern','bongard'] }, 
-  { label: 'Мышление и логика',           cats: ['analogy','speech_odd','logic_grid','logic_grid(2)'] },
+  { label: 'Мышление и логика',           cats: ['analogy','speech_odd','logic_grid'] },
 ];
 
 /* CATS is populated by each category file */
