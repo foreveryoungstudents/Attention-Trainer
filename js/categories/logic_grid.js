@@ -1,186 +1,450 @@
-/* ── LOGIC GRID: логическая таблица ── */
+/* ── LOGIC GRID: логическая таблица, детский и взрослый наборы → 182 сценария ── */
 (function () {
-  const NAMES = ['Коля','Наташа','Маша','Саша','Таня','Дима','Катя','Вова','Оля','Миша'];
-  const CITIES = [
-    { name: 'Казань',          p: ['живёт в Казани', 'живёт в столице Татарстана'],
-                               n: ['не живёт в Казани', 'не живёт в столице Татарстана'] },
-    { name: 'Санкт-Петербург', p: ['живёт в Санкт-Петербурге', 'живёт в городе на Неве'],
-                               n: ['не живёт в Санкт-Петербурге', 'не живёт в городе на Неве'] },
-    { name: 'Екатеринбург',    p: ['живёт в Екатеринбурге', 'живёт в столице Урала'],
-                               n: ['не живёт в Екатеринбурге', 'не живёт в столице Урала'] },
-    { name: 'Москва',          p: ['живёт в Москве', 'живёт в столице Российской Федерации'],
-                               n: ['не живёт в Москве', 'не живёт в столице Российской Федерации'] },
-    { name: 'Новосибирск',     p: ['живёт в Новосибирске', 'живёт в городе, через который протекает река Обь'],
-                               n: ['не живёт в Новосибирске', 'не живёт в городе, через который протекает река Обь'] },
-  ];
-  const HOBS = [
-    { name: 'Плавание',         p: ['занимается плаванием', 'ходит в бассейн'],
-                               n: ['не занимается плаванием', 'не ходит в бассейн'] },
-    { name: 'Футбол',           p: ['играет в футбол', 'хорошо забивает голы'],
-                               n: ['не играет в футбол', 'не забивает голы'] },
-    { name: 'Литература',       p: ['любит литературу', 'любит ходить в библиотеку'],
-                               n: ['не любит литературу', 'не любит ходить в библиотеку'] },
-    { name: 'Фигурное катание', p: ['занимается фигурным катанием', 'катается на коньках'],
-                               n: ['не занимается фигурным катанием', 'не катается на коньках'] },
-    { name: 'Музыка',           p: ['занимается музыкой', 'играет на пианино'],
-                               n: ['не занимается музыкой', 'не играет на пианино'] },
+  const bank = (head, verb, ask, rows, g) => ({
+    head, verb, ask, g, items: rows.map(([n, p, d, f, gf]) => ({ n, p, d, f, g: gf }))
+  });
+
+  const B = {
+    'ГОРОДА': bank('ГОРОДА', 'живёт', 'в каком городе живёт', [
+      ['Москва', 'в Москве', 'в столице Российской Федерации'],
+      ['Санкт-Петербург', 'в Санкт-Петербурге', 'в городе на Неве'],
+      ['Новосибирск', 'в Новосибирске', 'в городе, через который протекает река Обь'],
+      ['Екатеринбург', 'в Екатеринбурге', 'в городе, который называют столицей Урала'],
+      ['Казань', 'в Казани', 'в столице Татарстана'],
+      ['Нижний Новгород', 'в Нижнем Новгороде', 'в городе, где Ока впадает в Волгу'],
+      ['Владивосток', 'во Владивостоке', 'в городе на берегу Японского моря'],
+    ]),
+    'ХОББИ': bank('ХОББИ', 'занимается', 'чем любит заниматься', [
+      ['Плавание', 'плаванием', 'спортом, для которого нужен бассейн', 'ходит в бассейн', 1],
+      ['Футбол', 'футболом', 'спортом, в котором забивают голы', 'хорошо забивает голы', 1],
+      ['Фигурное катание', 'фигурным катанием', 'спортом с прыжками и вращениями на льду', 'выполняет прыжки и вращения на льду', 1],
+      ['Теннис', 'теннисом', 'спортом, в котором играют ракеткой на корте', 'играет ракеткой на корте', 1],
+      ['Литература', 'литературой', 'чтением и разбором книг', 'часто ходит в библиотеку', 0],
+      ['Музыка', 'музыкой', 'игрой на музыкальных инструментах', 'учится в музыкальной школе', 0],
+      ['Рисование', 'рисованием', 'творчеством, где нужны краски и кисти', 'ходит в художественную студию', 0],
+    ], { y: 'занимается спортом', n: 'не занимается спортом' }),
+    'ПИТОМЦЫ': bank('ПИТОМЦЫ', 'держит дома', 'какого питомца держит дома', [
+      ['Кошка', 'кошку', 'питомца, который мурлычет'],
+      ['Собака', 'собаку', 'питомца, которого выгуливают на улице'],
+      ['Хомяк', 'хомяка', 'питомца, который бегает в колесе'],
+      ['Попугай', 'попугая', 'птицу, которая умеет повторять слова'],
+      ['Рыбки', 'рыбок', 'питомцев, которые плавают в аквариуме'],
+      ['Черепаха', 'черепаху', 'питомца с твёрдым панцирем'],
+      ['Кролик', 'кролика', 'питомца с длинными ушами'],
+    ]),
+    'ФРУКТЫ': bank('ФРУКТЫ', 'любит', 'какие фрукты любит', [
+      ['Яблоки', 'яблоки', 'фрукты, из которых готовят шарлотку'],
+      ['Бананы', 'бананы', 'жёлтые фрукты, которые растут гроздьями'],
+      ['Апельсины', 'апельсины', 'оранжевые цитрусовые'],
+      ['Груши', 'груши', 'фрукты в форме лампочки'],
+      ['Арбузы', 'арбузы', 'огромные ягоды с красной мякотью и косточками'],
+      ['Виноград', 'виноград', 'ягоды, из которых сушат изюм'],
+      ['Клубника', 'клубнику', 'красные ягоды с зёрнышками снаружи'],
+    ]),
+    'ЦВЕТА': bank('ЦВЕТА', 'любит', 'какой цвет любит', [
+      ['Красный', 'красный цвет', 'цвет, который означает «стоп» на светофоре'],
+      ['Зелёный', 'зелёный цвет', 'цвет травы и листьев'],
+      ['Синий', 'синий цвет', 'цвет ясного неба'],
+      ['Жёлтый', 'жёлтый цвет', 'цвет солнца и лимона'],
+      ['Оранжевый', 'оранжевый цвет', 'цвет моркови'],
+      ['Фиолетовый', 'фиолетовый цвет', 'цвет сирени'],
+      ['Белый', 'белый цвет', 'цвет снега'],
+    ]),
+    'ПРОФЕССИИ': bank('ПРОФЕССИИ', 'мечтает стать', 'кем мечтает стать', [
+      ['Врач', 'врачом', 'тем, кто лечит людей'],
+      ['Пилот', 'пилотом', 'тем, кто управляет самолётом'],
+      ['Повар', 'поваром', 'тем, кто готовит еду в ресторане'],
+      ['Художник', 'художником', 'тем, кто пишет картины'],
+      ['Учитель', 'учителем', 'тем, кто ведёт уроки в школе'],
+      ['Космонавт', 'космонавтом', 'тем, кто летает в космос'],
+      ['Пожарный', 'пожарным', 'тем, кто тушит огонь'],
+    ]),
+    'ПРЕДМЕТЫ': bank('ПРЕДМЕТЫ', 'любит', 'какой школьный предмет любит', [
+      ['Математика', 'математику', 'урок, на котором решают примеры и задачи'],
+      ['Русский язык', 'русский язык', 'урок, на котором пишут диктанты'],
+      ['Физкультура', 'физкультуру', 'урок в спортивном зале'],
+      ['Рисование', 'рисование', 'урок, на котором работают красками'],
+      ['Музыка', 'музыку', 'урок, на котором поют хором'],
+      ['Окруж. мир', 'окружающий мир', 'урок про растения, животных и планету'],
+      ['Английский', 'английский язык', 'урок, на котором учат иностранные слова'],
+    ]),
+    'ТРАНСПОРТ': bank('ТРАНСПОРТ', 'добирается до школы', 'как добирается до школы', [
+      ['Автобус', 'на автобусе', 'на транспорте, который ходит по маршруту и останавливается на остановках'],
+      ['Трамвай', 'на трамвае', 'на транспорте, который едет по рельсам прямо по улице'],
+      ['Метро', 'на метро', 'на подземном поезде'],
+      ['Велосипед', 'на велосипеде', 'на двухколёсном транспорте с педалями'],
+      ['Самокат', 'на самокате', 'на транспорте, на котором отталкиваются ногой'],
+      ['Машина', 'на машине'],
+      ['Пешком', 'пешком'],
+    ]),
+    'ИНСТРУМЕНТЫ': bank('ИНСТРУМЕНТЫ', 'играет на', 'на чём играет', [
+      ['Пианино', 'пианино', 'инструменте с чёрными и белыми клавишами'],
+      ['Гитара', 'гитаре', 'инструменте с шестью струнами'],
+      ['Скрипка', 'скрипке', 'инструменте со смычком'],
+      ['Барабан', 'барабане', 'инструменте, по которому бьют палочками'],
+      ['Флейта', 'флейте', 'духовом инструменте в виде тонкой трубки с отверстиями'],
+      ['Труба', 'трубе', 'медном духовом инструменте с широким раструбом'],
+      ['Аккордеон', 'аккордеоне', 'инструменте с мехами и кнопками'],
+    ]),
+    'НАПИТКИ': bank('НАПИТКИ', 'пьёт на завтрак', 'что пьёт на завтрак', [
+      ['Какао', 'какао', 'напиток из тёртых какао-бобов'],
+      ['Молоко', 'молоко', 'белый напиток, который дают коровы'],
+      ['Сок', 'сок', 'напиток из выжатых фруктов'],
+      ['Чай', 'чай', 'напиток из заваренных листьев'],
+      ['Кефир', 'кефир', 'кислый молочный напиток'],
+      ['Компот', 'компот', 'напиток из сваренных сухофруктов'],
+      ['Морс', 'морс', 'напиток из клюквы или брусники'],
+    ]),
+    'МЕСЯЦЫ': bank('МЕСЯЦЫ', 'отмечает день рождения', 'когда отмечает день рождения', [
+      ['Январь', 'в январе', 'в первый месяц года'],
+      ['Февраль', 'в феврале', 'в самый короткий месяц года'],
+      ['Март', 'в марте', 'в первый месяц весны'],
+      ['Июнь', 'в июне', 'в первый месяц лета'],
+      ['Сентябрь', 'в сентябре', 'в первый месяц осени'],
+      ['Ноябрь', 'в ноябре', 'в последний месяц осени'],
+      ['Декабрь', 'в декабре', 'в последний месяц года'],
+    ]),
+    'ЖИВОТНЫЕ': bank('ЖИВОТНЫЕ', 'любит смотреть на', 'на каких животных любит смотреть в зоопарке', [
+      ['Слоны', 'слонов', 'самых крупных наземных животных'],
+      ['Жирафы', 'жирафов', 'животных с очень длинной шеей'],
+      ['Обезьяны', 'обезьян', 'животных, которые лазают по деревьям'],
+      ['Пингвины', 'пингвинов', 'птиц, которые не летают и любят холод'],
+      ['Львы', 'львов', 'хищников с пышной гривой'],
+      ['Зебры', 'зебр', 'полосатых животных, похожих на лошадей'],
+      ['Медведи', 'медведей', 'зверей, которые зимой спят в берлоге'],
+    ]),
+    'КНИГИ': bank('КНИГИ', 'любит читать', 'что любит читать', [
+      ['Сказки', 'сказки', 'истории о волшебстве и добрых героях'],
+      ['Стихи', 'стихи', 'рифмованные строки'],
+      ['Энциклопедии', 'энциклопедии', 'книги, полные фактов обо всём на свете'],
+      ['Комиксы', 'комиксы', 'книжки с картинками в рамочках'],
+      ['Приключения', 'приключенческие книги', 'истории о путешествиях и поисках сокровищ'],
+      ['Фантастика', 'фантастику', 'рассказы о космосе и будущем'],
+      ['Детективы', 'детективы', 'истории о сыщиках и загадочных преступлениях'],
+    ]),
+    'ВЫХОДНЫЕ': bank('ВЫХОДНЫЕ', 'любит ходить', 'куда любит ходить в выходные', [
+      ['Кино', 'в кино', 'туда, где в тёмном зале показывают фильмы'],
+      ['Парк', 'в парк', 'туда, где много деревьев и аллей'],
+      ['Музей', 'в музей', 'туда, где выставлены картины и старинные вещи'],
+      ['Цирк', 'в цирк', 'на представление с клоунами и акробатами'],
+      ['Театр', 'в театр', 'туда, где на сцене играют спектакли'],
+      ['Зоопарк', 'в зоопарк', 'туда, где живут экзотические животные'],
+      ['Планетарий', 'в планетарий', 'туда, где показывают звёздное небо на куполе'],
+    ]),
+    'ХОББИ_adult': bank('ХОББИ', 'занимается', 'чем занимается в свободное время', [
+      ['Бег', 'бегом', 'спортом, для которого нужны кроссовки и беговая дорожка', 'бегает по утрам в парке', 1],
+      ['Плавание', 'плаванием', 'спортом, для которого нужен бассейн', 'ходит в бассейн', 1],
+      ['Теннис', 'теннисом', 'спортом, в котором играют ракеткой на корте', 'играет ракеткой на корте', 1],
+      ['Йога', 'йогой', 'практикой с асанами на коврике', 'ходит на занятия йогой с ковриком', 1],
+      ['Фотография', 'фотографией', 'искусством, где главное — кадр и свет', 'снимает на зеркальную камеру', 0],
+      ['Кулинария', 'кулинарией', 'приготовлением блюд по рецептам', 'печёт и готовит по выходным', 0],
+      ['Музыка', 'музыкой', 'игрой на музыкальных инструментах', 'играет в музыкальной группе', 0],
+    ], { y: 'занимается спортом', n: 'не занимается спортом' }),
+    'НАПИТКИ_adult': bank('НАПИТКИ', 'пьёт по утрам', 'что пьёт по утрам', [
+      ['Эспрессо', 'эспрессо', 'крепкий кофе в маленькой чашке'],
+      ['Капучино', 'капучино', 'кофе с молочной пенкой'],
+      ['Чай', 'чай', 'напиток из заваренных листьев'],
+      ['Матча', 'матча', 'напиток из растёртого зелёного чая'],
+      ['Какао', 'какао', 'напиток из тёртых какао-бобов'],
+      ['Смузи', 'смузи', 'густой напиток из взбитых фруктов'],
+      ['Сок', 'сок', 'напиток из выжатых фруктов'],
+    ]),
+    'ЯЗЫКИ': bank('ЯЗЫКИ', 'изучает', 'какой язык изучает', [
+      ['Английский', 'английский язык', 'язык международного общения'],
+      ['Немецкий', 'немецкий язык', 'язык, на котором говорят в Берлине'],
+      ['Французский', 'французский язык', 'язык, на котором говорят в Париже'],
+      ['Испанский', 'испанский язык', 'язык, на котором говорят в Мадриде'],
+      ['Китайский', 'китайский язык', 'язык, который пишут иероглифами'],
+      ['Японский', 'японский язык', 'язык с хираганой и катаканой'],
+      ['Итальянский', 'итальянский язык', 'язык, на котором говорят в Риме'],
+    ]),
+    'ПРОФЕССИИ_adult': bank('ПРОФЕССИИ', 'работает', 'кем работает', [
+      ['Программист', 'программистом', 'тем, кто пишет код'],
+      ['Врач', 'врачом', 'тем, кто лечит пациентов'],
+      ['Юрист', 'юристом', 'тем, кто консультирует по законам'],
+      ['Архитектор', 'архитектором', 'тем, кто проектирует здания'],
+      ['Журналист', 'журналистом', 'тем, кто пишет статьи и репортажи'],
+      ['Бухгалтер', 'бухгалтером', 'тем, кто ведёт финансовый учёт компании'],
+      ['Инженер', 'инженером', 'тем, кто разрабатывает технические устройства'],
+    ]),
+    'КНИГИ_adult': bank('КНИГИ', 'любит читать', 'что любит читать', [
+      ['Классика', 'классику', 'книги, проверенные веками'],
+      ['Фантастика', 'фантастику', 'рассказы о космосе и будущем'],
+      ['Детективы', 'детективы', 'истории о сыщиках и загадочных преступлениях'],
+      ['Научпоп', 'научно-популярные книги', 'книги, которые объясняют науку простым языком'],
+      ['Биографии', 'биографии', 'истории жизни известных людей'],
+      ['Поэзия', 'поэзию', 'рифмованные строки'],
+      ['Ист. романы', 'исторические романы', 'романы о событиях прошлого'],
+    ]),
+    'ТРАНСПОРТ_adult': bank('ТРАНСПОРТ', 'добирается до работы', 'как добирается до работы', [
+      ['Автобус', 'на автобусе', 'на транспорте, который ходит по маршруту и останавливается на остановках'],
+      ['Трамвай', 'на трамвае', 'на транспорте, который едет по рельсам прямо по улице'],
+      ['Метро', 'на метро', 'на подземном поезде'],
+      ['Велосипед', 'на велосипеде', 'на двухколёсном транспорте с педалями'],
+      ['Самокат', 'на электросамокате', 'на транспорте, на котором стоят и едут от аккумулятора'],
+      ['Машина', 'на машине'],
+      ['Пешком', 'пешком'],
+    ]),
+    'СТРАНЫ': bank('СТРАНЫ', 'проводит отпуск', 'где проводит отпуск', [
+      ['Италия', 'в Италии', 'в стране, где находится Колизей'],
+      ['Турция', 'в Турции', 'в стране, где находится Стамбул'],
+      ['Япония', 'в Японии', 'в стране восходящего солнца'],
+      ['Египет', 'в Египте', 'в стране с пирамидами и Нилом'],
+      ['Исландия', 'в Исландии', 'в стране гейзеров и вулканов'],
+      ['Таиланд', 'в Таиланде', 'в стране, которую называют Страной улыбок'],
+      ['Грузия', 'в Грузии', 'в стране, столица которой Тбилиси'],
+    ]),
+    'ВЫХОДНЫЕ_adult': bank('ВЫХОДНЫЕ', 'любит ходить', 'куда любит ходить в выходные', [
+      ['Кино', 'в кино', 'туда, где в тёмном зале показывают фильмы'],
+      ['Театр', 'в театр', 'туда, где на сцене играют спектакли'],
+      ['Музей', 'в музей', 'туда, где выставлены картины и старинные вещи'],
+      ['Концерт', 'на концерты', 'на выступления музыкантов'],
+      ['Парк', 'в парк', 'туда, где много деревьев и аллей'],
+      ['Ресторан', 'в рестораны', 'туда, где заказывают блюда из меню'],
+      ['Планетарий', 'в планетарий', 'туда, где показывают звёздное небо на куполе'],
+    ]),
+    'МУЗЫКА': bank('МУЗЫКА', 'слушает', 'какую музыку слушает', [
+      ['Рок', 'рок', 'музыку с электрогитарами и барабанами'],
+      ['Джаз', 'джаз', 'музыку с импровизацией, родом из Нового Орлеана'],
+      ['Классика', 'классику', 'музыку Баха и Моцарта'],
+      ['Хип-хоп', 'хип-хоп', 'музыку с речитативом'],
+      ['Электроника', 'электронную музыку', 'музыку, созданную на синтезаторах'],
+      ['Поп', 'поп-музыку', 'популярную музыку из хит-парадов'],
+      ['Блюз', 'блюз', 'печальную музыку, выросшую из песен американского Юга'],
+    ]),
+    'ФИЛЬМЫ': bank('ФИЛЬМЫ', 'любит смотреть', 'какие фильмы любит смотреть', [
+      ['Комедии', 'комедии', 'фильмы, от которых смеются'],
+      ['Драмы', 'драмы', 'фильмы о сложных человеческих судьбах'],
+      ['Триллеры', 'триллеры', 'фильмы, которые держат в напряжении до конца'],
+      ['Фантастика', 'фантастику', 'фильмы о будущем и космосе'],
+      ['Документальные', 'документальные фильмы', 'фильмы о реальных событиях и людях'],
+      ['Мелодрамы', 'мелодрамы', 'фильмы о любви'],
+      ['Боевики', 'боевики', 'фильмы с погонями и перестрелками'],
+    ]),
+  };
+
+  const SETS = [
+    { names: ['Коля', 'Наташа', 'Маша', 'Саша', 'Таня', 'Дима', 'Оля', 'Егор', 'Катя', 'Миша'],
+      subj: ['детей', 'друзей', 'соседей'],
+      banks: ['ГОРОДА', 'ХОББИ', 'ПИТОМЦЫ', 'ФРУКТЫ', 'ЦВЕТА', 'ПРОФЕССИИ', 'ПРЕДМЕТЫ', 'ТРАНСПОРТ', 'ИНСТРУМЕНТЫ', 'НАПИТКИ', 'МЕСЯЦЫ', 'ЖИВОТНЫЕ', 'КНИГИ', 'ВЫХОДНЫЕ'] },
+    { names: ['Алексей', 'Мария', 'Дмитрий', 'Анна', 'Сергей', 'Елена', 'Иван', 'Ольга', 'Павел', 'Наталья'],
+      subj: ['студентов', 'коллег', 'друзей', 'соседей'],
+      banks: ['ГОРОДА', 'ХОББИ_adult', 'ПИТОМЦЫ', 'НАПИТКИ_adult', 'ЯЗЫКИ', 'ПРОФЕССИИ_adult', 'КНИГИ_adult', 'ТРАНСПОРТ_adult', 'ИНСТРУМЕНТЫ', 'МЕСЯЦЫ', 'СТРАНЫ', 'ВЫХОДНЫЕ_adult', 'МУЗЫКА', 'ФИЛЬМЫ'] },
   ];
 
-  const SIZE   = [3, 4, 5, 5];
-  const RIDDLE = [0, 0.3, 0.6, 0.85];
-  const TIMER  = [60, 120, 200, 260];
-  const MAXCL  = [4, 6, 9, 9];
+  const THEMES = SETS.flatMap(set => set.banks.flatMap((a, i) =>
+    set.banks.slice(i + 1).map(b => ({ set, pair: [B[a], B[b]] }))));
 
-  const perms = n => {
+  const SIZE = [3, 4, 5, 5];
+  const PD = [0.15, 0.5, 0.75, 0.9];
+  const PF = [0.3, 0.6, 0.8, 0.9];
+
+  const cache = {};
+  function perms(n) {
+    if (cache['p' + n]) return cache['p' + n];
     const out = [];
-    (function f(a, rest) {
-      if (!rest.length) { out.push(a); return; }
-      rest.forEach((x, i) => f([...a, x], rest.filter((_, j) => j !== i)));
+    (function rec(a, rest) {
+      if (!rest.length) return out.push(a);
+      rest.forEach((x, i) => rec([...a, x], rest.filter((_, j) => j !== i)));
     })([], [...Array(n).keys()]);
-    return out;
-  };
+    return cache['p' + n] = out;
+  }
+  function all(n) {
+    if (cache['a' + n]) return cache['a' + n];
+    const p = perms(n), out = [];
+    p.forEach(c => p.forEach(h => out.push({ c, h })));
+    return cache['a' + n] = out;
+  }
 
-  const countSol = (n, clues, limit) => {
-    const P = perms(n);
-    const cp = P.filter(c => clues.every(k => k.t !== 'pc' || ((c[k.a] === k.b) !== k.neg)));
-    const hp = P.filter(h => clues.every(k => k.t !== 'ph' || ((h[k.a] === k.b) !== k.neg)));
-    let cnt = 0;
-    for (const c of cp) for (const h of hp) {
-      if (clues.every(k => k.t !== 'ch' || ((h[c.indexOf(k.a)] === k.b) !== k.neg)) && ++cnt >= limit) return cnt;
-    }
-    return cnt;
-  };
-
-  function makeClues(n, cs, hs, lvl) {
+  function make(n, L, strict, A, B, names) {
+    const P = shu(names).slice(0, n), C = shu(A.items).slice(0, n), H = shu(B.items).slice(0, n);
+    const tc = pick(perms(n)), th = pick(perms(n));
+    const at = c => tc.indexOf(c);
     const cand = [];
-    for (let p = 0; p < n; p++) for (let c = 0; c < n; c++) cand.push({ t: 'pc', a: p, b: c, neg: cs[p] !== c });
-    for (let p = 0; p < n; p++) for (let h = 0; h < n; h++) cand.push({ t: 'ph', a: p, b: h, neg: hs[p] !== h });
-    for (let c = 0; c < n; c++) for (let h = 0; h < n; h++) cand.push({ t: 'ch', a: c, b: h, neg: hs[cs.indexOf(c)] !== h });
-    const bias = lvl <= 2 ? 0.6 : 0;
-    const sorted = cand.map(k => [Math.random() + (k.neg ? bias : 0) + (k.t === 'ch' && lvl >= 3 ? -0.3 : 0), k])
-                       .sort((x, y) => x[0] - y[0]).map(x => x[1]);
-    let clues = [];
-    for (const k of sorted) {
-      clues.push(k);
-      if (countSol(n, clues, 2) === 1) break;
+    for (let p = 0; p < n; p++) for (let c = 0; c < n; c++)
+      cand.push(tc[p] === c ? { k: 'pc', p, c, f: s => s.c[p] === c } : { k: 'npc', p, c, f: s => s.c[p] !== c });
+    for (let p = 0; p < n; p++) for (let h = 0; h < n; h++)
+      cand.push(th[p] === h ? { k: 'ph', p, h, f: s => s.h[p] === h } : { k: 'nph', p, h, f: s => s.h[p] !== h });
+    for (let c = 0; c < n; c++) for (let h = 0; h < n; h++)
+      cand.push(th[at(c)] === h
+        ? { k: 'ch', c, h, f: s => s.h[s.c.indexOf(c)] === h }
+        : { k: 'nch', c, h, f: s => s.h[s.c.indexOf(c)] !== h });
+    if (B.g) {
+      for (let p = 0; p < n; p++) { const v = H[th[p]].g; cand.push({ k: 'psp', p, v, f: s => H[s.h[p]].g === v }); }
+      for (let c = 0; c < n; c++) { const v = H[th[at(c)]].g; cand.push({ k: 'csp', c, v, f: s => H[s.h[s.c.indexOf(c)]].g === v }); }
     }
-    for (const k of shu(clues)) {
-      const rest = clues.filter(x => x !== k);
-      if (rest.length && countSol(n, rest, 2) === 1) clues = rest;
+
+    const direct = k => k === 'pc' || k === 'ph';
+    const pool = cand.filter(x => !(strict && L === 4 && direct(x.k)))
+      .map(x => ({ x, w: Math.random() + (L <= 2 && !/^n/.test(x.k) ? 0 : 0.5) }))
+      .sort((a, b) => a.w - b.w).map(o => o.x);
+
+    let sols = all(n);
+    const chosen = [];
+    for (const x of pool) {
+      const nf = sols.filter(x.f);
+      if (nf.length < sols.length) { chosen.push(x); sols = nf; if (sols.length === 1) break; }
     }
-    return shu(clues);
+    if (sols.length !== 1) return null;
+    for (let i = chosen.length - 1; i >= 0; i--) {
+      let s = all(n);
+      chosen.forEach((x, j) => { if (j !== i) s = s.filter(x.f); });
+      if (s.length === 1) chosen.splice(i, 1);
+    }
+    if (strict && chosen.length > [5, 7, 10, 13][L - 1]) return null;
+    return { n, P, C, H, A, B, tc, th, clues: chosen };
   }
 
-  function clueText(k, names, cities, hobs, rp) {
-    const w = (it, neg) => { const a = neg ? it.n : it.p; return a[a.length > 1 && Math.random() < rp ? 1 + Math.floor(Math.random() * (a.length - 1)) : 0]; };
-    if (k.t === 'pc') return `${names[k.a]} ${w(cities[k.b], k.neg)}.`;
-    if (k.t === 'ph') return `${names[k.a]} ${w(hobs[k.b], k.neg)}.`;
-    return Math.random() < 0.5
-      ? `Тот, кто ${w(cities[k.a], false)}, ${w(hobs[k.b], k.neg)}.`
-      : `Тот, кто ${w(hobs[k.b], false)}, ${w(cities[k.a], k.neg)}.`;
+  const obj = (it, L) => (it.d && Math.random() < PD[L - 1] ? it.d : it.p);
+  const yes = (bk, it, L) => (it.f && Math.random() < PF[L - 1] ? it.f : `${bk.verb} ${obj(it, L)}`);
+  const no = (bk, it, L) => `не ${bk.verb} ${obj(it, L)}`;
+
+  function text(g, L, x) {
+    const { P, C, H, A, B } = g;
+    const who = () => 'Тот' + (Math.random() < 0.5 ? ' из ' + g.subj : '') + ', кто';
+    switch (x.k) {
+      case 'pc':  return `${P[x.p]} ${yes(A, C[x.c], L)}.`;
+      case 'npc': return `${P[x.p]} ${no(A, C[x.c], L)}.`;
+      case 'ph':  return `${P[x.p]} ${yes(B, H[x.h], L)}.`;
+      case 'nph': return `${P[x.p]} ${no(B, H[x.h], L)}.`;
+      case 'ch':  return `${who()} ${yes(A, C[x.c], L)}, ${yes(B, H[x.h], L)}.`;
+      case 'nch': return `${who()} ${yes(A, C[x.c], L)}, ${no(B, H[x.h], L)}.`;
+      case 'psp': return `${P[x.p]} ${x.v ? B.g.y : B.g.n}.`;
+      case 'csp': return `${who()} ${yes(A, C[x.c], L)}, ${x.v ? B.g.y : B.g.n}.`;
+    }
   }
 
-  if (typeof document !== 'undefined' && !document.getElementById('lg-css')) {
-    const st = document.createElement('style');
-    st.id = 'lg-css';
-    st.textContent = `
-.lg-t { border-collapse: collapse; margin: 0 auto; }
-.lg-t th, .lg-t td { border: 1px solid var(--border2); }
-.lg-t .lg-g { font-size: 13px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text2); padding: 6px 4px; border-width: 2px; background: var(--surface2); }
-.lg-t .lg-h { width: clamp(32px, 6vw, 44px); height: 132px; padding: 6px 2px; background: var(--surface); }
-.lg-t .lg-h span { display: block; writing-mode: vertical-rl; transform: rotate(180deg); margin: 0 auto; max-height: 120px; font-size: 13px; font-weight: 600; line-height: 1.15; color: var(--text); }
-.lg-t .lg-r { padding: 0 14px; font-size: 16px; font-weight: 600; color: var(--text); background: var(--surface); text-align: center; white-space: nowrap; }
-.lg-t td { width: clamp(32px, 6vw, 44px); height: clamp(32px, 6vw, 44px); text-align: center; font-size: 20px; font-weight: 700; line-height: 1; cursor: pointer; user-select: none; background: var(--surface); color: var(--text); transition: background .15s; }
-.lg-t td:hover { background: var(--surface2); }
-.lg-t td.lg-x { color: var(--text3); }
-.lg-t td.lg-sep, .lg-t .lg-g.lg-sep, .lg-t .lg-h.lg-sep { border-left: 2px solid var(--text2); }
-.lg-t td.ok { background: var(--green-bg); color: var(--green); }
-.lg-t td.no { background: var(--red-bg); color: var(--red); }
-.lg-t td.miss { box-shadow: inset 0 0 0 2px var(--green-bd); }
-.lg-cl { display: inline-block; text-align: left; font-size: 17px; line-height: 1.6; padding-left: 1.5rem; }
-.lg-cl li::marker { font-weight: 700; }
-.lg-act { margin-top: 1rem; }`;
-    document.head.appendChild(st);
+  function html(g, clues) {
+    const { n, P, C, H, A, B } = g;
+    const rows = P.map((p, i) => `<tr><th class="r">${p}</th>${
+      Array.from({ length: 2 * n }, (_, k) =>
+        `<td class="lgp-c${k === n ? ' sep' : ''}" data-p="${i}" data-k="${k}" data-s="0" onclick="lgTap(this)"></td>`).join('')
+    }</tr>`).join('');
+    const vh = a => a.map((o, k) => `<th class="v${k === 0 ? ' sep' : ''}"><span>${o.n}</span></th>`).join('');
+    return `<div class="lgp-top"><span class="lgp-clock" id="lgp-clock">⏱ 0 с</span></div>
+    <div class="lgp">
+      <ol class="lgp-cl">${clues.map(c => `<li>${c}</li>`).join('')}</ol>
+      <div>
+        <table class="lgp-t">
+          <tr><th rowspan="2"></th><th class="g" colspan="${n}">${A.head}</th><th class="g sep" colspan="${n}">${B.head}</th></tr>
+          <tr>${vh(C)}${vh(H)}</tr>
+          ${rows}
+        </table>
+        <div class="lgp-h">Клетка: пусто → ✕ (нет) → ✓ (да). У каждого — по одному варианту из каждой группы.</div>
+        <button class="opt lgp-b" id="lgp-check" onclick="lgCheck()">Проверить</button>
+      </div>
+    </div>`;
   }
 
-  window.lgCell = function (p, j) {
-    const L = STATE.scratch.lg;
-    if (!L || STATE.answered) return;
-    L.g[p][j] = (L.g[p][j] + 1) % 3;
-    const td = document.getElementById(`lg-${p}-${j}`);
-    td.textContent = ['', '✗', '✓'][L.g[p][j]];
-    td.classList.toggle('lg-x', L.g[p][j] === 1);
+  /* ── секундомер: идёт вверх, не сбрасывается при смене уровня, стоит на паузе при закрытом окне ── */
+  let clock = null;
+  const isOpen = () => { const o = document.getElementById('overlay'); return !!o && o.classList.contains('open'); };
+  const fmt = ms => {
+    const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), c = s % 60;
+    return h ? `${h} ч ${m} мин ${c} с` : m ? `${m} мин ${c} с` : `${c} с`;
+  };
+  function tick() {
+    if (!clock) return;
+    const now = Date.now();
+    if (!clock.done && isOpen()) clock.ms += now - clock.last;
+    clock.last = now;
+    const el = document.getElementById('lgp-clock');
+    if (el) el.textContent = '⏱ ' + fmt(clock.ms);
+  }
+  function startClock() {
+    const same = clock && !clock.done && clock.cats === STATE.sessCats && clock.idx === STATE.sessIdx;
+    if (same) { clock.last = Date.now(); return; }
+    if (clock) clearInterval(clock.iv);
+    clock = { cats: STATE.sessCats, idx: STATE.sessIdx, ms: 0, last: Date.now(), done: false };
+    clock.iv = setInterval(tick, 250);
+  }
+
+  window.lgTap = el => {
+    if (STATE.answered) return;
+    const st = STATE.curTask.lg.st, p = +el.dataset.p, k = +el.dataset.k;
+    st[p][k] = (st[p][k] + 1) % 3;
+    el.dataset.s = st[p][k];
+    el.textContent = ['', '✕', '✓'][st[p][k]];
   };
 
-  window.lgCheck = function () {
-    const L = STATE.scratch.lg;
-    if (!L || STATE.answered) return;
+  window.lgCheck = () => {
+    if (STATE.answered) return;
+    const t = STATE.curTask, { n, tc, th, st } = t.lg;
+    let ok = true;
+    document.querySelectorAll('.lgp-c').forEach(el => {
+      const p = +el.dataset.p, k = +el.dataset.k;
+      const truth = k < n ? tc[p] === k : th[p] === k - n;
+      const on = st[p][k] === 2;
+      if (on !== truth) ok = false;
+      if (on && !truth) el.classList.add('no');
+      if (!on && truth) { el.classList.add('miss'); el.textContent = '✓'; }
+    });
+    tick();
+    clock.done = true;
+    clearInterval(clock.iv);
+    t.explain = 'Время решения: ' + fmt(clock.ms);
     STATE.answered = true;
     stopTimer();
     STATE.scTot++;
-    let ok = true;
-    for (let p = 0; p < L.n; p++) for (let j = 0; j < 2 * L.n; j++) {
-      const right = j === L.cs[p] || j === L.n + L.hs[p];
-      const mark = L.g[p][j] === 2;
-      const td = document.getElementById(`lg-${p}-${j}`);
-      if (mark && right) td.classList.add('ok');
-      else if (mark) { td.classList.add('no'); ok = false; }
-      else if (right) { td.classList.add('miss'); ok = false; }
-    }
     if (ok) STATE.scOk++;
-    showFb(ok, L.ans);
+    showFb(ok, t.ans);
     updScore();
-    const b = document.getElementById('lg-chk'); if (b) b.disabled = true;
+    document.getElementById('lgp-check').disabled = true;
     document.getElementById('nxt-btn').style.display = 'block';
   };
 
-  const DEFAULT = {
-    intro: 'Подумай и определи, кто из детей в каком городе живёт и чем любит заниматься.',
-    names: NAMES, A: { title: 'Города', items: CITIES }, B: { title: 'Хобби', items: HOBS }
-  };
-
-  const cl = s => String(s).replace(/[<>&"]/g, '');
-  const cleanItems = g => ({ title: cl(g.title), items: g.items.map(i => ({ name: cl(i.name), p: i.p.map(cl), n: i.n.map(cl) })) });
-
-  function build(cfg, lvl) {
-    const n = Math.min(SIZE[lvl - 1], cfg.names.length, cfg.A.items.length, cfg.B.items.length);
-    const gA = cleanItems(cfg.A), gB = cleanItems(cfg.B);
-    const names = shu(cfg.names.map(cl)).slice(0, n), A = shu(gA.items).slice(0, n), B = shu(gB.items).slice(0, n);
-    const cs = shu([...Array(n).keys()]), hs = shu([...Array(n).keys()]);
-    let clues;
-    for (let i = 0; i < 30; i++) { clues = makeClues(n, cs, hs, lvl); if (clues.length <= MAXCL[lvl - 1]) break; }
-    const ans = names.map((nm, p) => `${nm} — ${A[cs[p]].name}, ${B[hs[p]].name.toLowerCase()}`).join('; ');
-    (STATE.scratch = STATE.scratch || {}).lg = { n, cs, hs, ans, g: names.map(() => Array(2 * n).fill(0)) };
-
-    const hd = (nm, sep) => `<th class="lg-h${sep ? ' lg-sep' : ''}"><span>${nm}</span></th>`;
-    const blank = '<th style="border:none;background:none"></th>';
-    const head =
-      `<tr>${blank}<th class="lg-g" colspan="${n}">${gA.title}</th><th class="lg-g lg-sep" colspan="${n}">${gB.title}</th></tr>` +
-      `<tr>${blank}${A.map(c => hd(c.name, 0)).join('')}${B.map((h, i) => hd(h.name, i === 0)).join('')}</tr>`;
-    const rows = names.map((nm, p) =>
-      `<tr><th class="lg-r">${nm}</th>${Array.from({ length: 2 * n }, (_, j) =>
-        `<td id="lg-${p}-${j}" class="${j === n ? 'lg-sep' : ''}" onclick="lgCell(${p},${j})"></td>`).join('')}</tr>`).join('');
-    const list = clues.map(k => `<li>${clueText(k, names, A, B, RIDDLE[lvl - 1])}</li>`).join('');
-    const intro = cfg.intro || `Заполни таблицу по условиям: ${gA.title.toLowerCase()} и ${gB.title.toLowerCase()}.`;
-    return {
-      q: `<div style="font-weight:700;margin-bottom:.5rem">${intro}</div><ol class="lg-cl">${list}</ol>`,
-      vis: `<table class="lg-t">${head}${rows}</table>
-            <div class="lg-act"><button class="next-btn" id="lg-chk" onclick="lgCheck()">Проверить</button></div>
-            <div style="font-size:14px;color:var(--text3);margin-top:8px">Клик по клетке: ✗ → ✓ → пусто</div>`,
-      ans, opts: [], timer: TIMER[lvl - 1]
-    };
+  if (typeof document !== 'undefined') {
+    document.head.insertAdjacentHTML('beforeend', `<style>
+.modal:has(.lgp) .tbar-wrap{display:none}
+.lgp-top{text-align:right;margin-bottom:10px}
+.lgp-clock{display:inline-block;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:4px 14px;font-size:14px;font-weight:700;color:var(--title);font-variant-numeric:tabular-nums}
+.lgp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:start;text-align:left;line-height:1.45}
+@media(max-width:760px){.lgp{grid-template-columns:1fr}}
+.lgp-cl{margin:0;padding-left:1.3em;font-size:16px;color:var(--text)}
+.lgp-cl li{margin:0 0 .6em}
+.lgp-t{border-collapse:collapse;margin:0 auto;font-size:13px}
+.lgp-t th,.lgp-t td{border:1px solid var(--border2);padding:0;text-align:center}
+.lgp-t th{background:var(--surface2);color:var(--title);font-weight:700}
+.lgp-t .g{border-width:2px;font-size:12px;letter-spacing:.06em;padding:5px}
+.lgp-t .v{height:128px;width:34px}
+.lgp-t .v span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;padding:6px 0;font-size:12px}
+.lgp-t .r{text-align:left;padding:0 10px;white-space:nowrap}
+.lgp-t .sep{border-left:2px solid var(--border2)}
+.lgp-c{width:34px;height:34px;cursor:pointer;font-size:17px;font-weight:700;user-select:none;color:var(--text3);background:var(--bg)}
+.lgp-c:hover{background:var(--surface2)}
+.lgp-c[data-s="2"]{background:var(--green-bg);color:var(--green)}
+.lgp-c.no{background:var(--red-bg);color:var(--red)}
+.lgp-c.miss{background:var(--amber-bg);color:var(--amber)}
+.lgp-h{font-size:13px;color:var(--text3);margin:10px 0}
+.lgp-b{width:100%}
+@media(max-width:520px){.lgp-c{width:27px;height:30px;font-size:15px}.lgp-t .v{width:27px}.lgp-t .r{padding:0 6px;font-size:12px}}
+</style>`);
   }
-
-  window.LOGIC_GRID = { build };
+  if (typeof ICON_PATHS !== 'undefined')
+    ICON_PATHS.logic_grid = '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18M3 9h18"/><path d="m12 16 2 2 4-4"/>';
 
   CATS.logic_grid = {
-    name: 'Логическая таблица', desc: 'Определи, кто где живёт и чем увлекается',
-    icon: '🧩', bg: '#e6f1fb', fg: '#0c447c',
-    gen: () => build(DEFAULT, getLvl().id)
+    name: 'Логическая таблица', desc: 'Определи, кто что выбрал, по подсказкам',
+    icon: '🧩', bg: '#ede4f6', fg: '#4a2a6b',
+    gen() {
+      const L = getLvl().id, n = SIZE[L - 1];
+      const { set, pair } = pick(THEMES);
+      let [A, B] = shu(pair);
+      if (A.g && !B.g) [A, B] = [B, A];
+      let g = null;
+      for (let i = 0; i < 15 && !g; i++) g = make(n, L, true, A, B, set.names);
+      while (!g) g = make(n, L, false, A, B, set.names);
+      g.subj = pick(set.subj);
+      const clues = shu(g.clues).map(x => text(g, L, x));
+      startClock();
+      return {
+        q: `Определи, кто из ${g.subj} ${A.ask} и ${B.ask}.`,
+        vis: html(g, clues),
+        opts: [],
+        ans: g.P.map((p, i) => `${p} — ${g.C[g.tc[i]].n}, ${g.H[g.th[i]].n.toLowerCase()}`).join('; '),
+        timer: 86400,
+        lg: { n, tc: g.tc, th: g.th, st: g.P.map(() => Array(2 * n).fill(0)) }
+      };
+    }
   };
-
-  const sec = SECTIONS.find(s => s.label === 'Мышление и логика');
-  if (sec && !sec.cats.includes('logic_grid')) sec.cats.push('logic_grid');
-  if (typeof ICON_PATHS !== 'undefined') ICON_PATHS.logic_grid =
-    '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 3v18"/><path d="m12 15 2 2 4-4"/>';
 })();
