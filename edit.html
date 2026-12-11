@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Редактор проекта — Тренажёр внимания</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/theme.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  html, body { height: 100%; }
+  body { margin: 0; padding: 0; display: block; overflow: hidden; background: var(--bg,#d8cdb5); color: var(--text,#2a2320); font: 14px/1.45 'Manrope', system-ui, sans-serif; }
+  .ed { display: flex; flex-direction: column; height: 100%; }
+  .ed-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface,#f4efe3); border-bottom: 1px solid var(--border,#cab181); }
+  .ed-top h1 { margin: 0 auto 0 0; font-size: 17px; color: var(--title,#14284b); }
+  .ed-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px 1fr; }
+  .ed-side { overflow: auto; background: var(--surface,#f4efe3); border-right: 1px solid var(--border,#cab181); padding: 8px; }
+  .ed-cnt { font-size: 12px; color: var(--text3,#556462); padding: 4px 6px 8px; }
+  .ed-file { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; cursor: pointer; word-break: break-all; font-size: 13px; }
+  .ed-file:hover { background: var(--surface2,#ead9bd); }
+  .ed-file.on { background: var(--btn-bg,#14284b); color: var(--btn-text,#f1ead8); }
+  .ed-file i { font-style: normal; opacity: .55; }
+  .ed-file b { margin-left: auto; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 9px; background: var(--amber-bg,#ecdcb8); color: var(--amber,#6b4a1c); white-space: nowrap; }
+  .ed-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .ed-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border,#cab181); }
+  .ed-bar .nm { margin-right: auto; font-weight: 700; color: var(--title,#14284b); word-break: break-all; }
+  #ta { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: 0; padding: 12px 14px; tab-size: 2; white-space: pre; overflow: auto;
+        background: var(--surface,#f4efe3); color: var(--text,#2a2320); font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .ed-st { padding: 5px 14px; font-size: 12px; color: var(--text3,#556462); border-top: 1px solid var(--border,#cab181); display: flex; gap: 14px; }
+  #msg.err { color: var(--red,#7c3a0c); font-weight: 700; }
+  .empty { margin: auto; max-width: 420px; text-align: center; color: var(--text2,#46585a); padding: 30px; }
+  button, .btn { font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 12px; border-radius: 9px; border: 1px solid var(--border2,#b89c68); background: var(--surface2,#ead9bd); color: var(--text,#2a2320); }
+  button:hover, .btn:hover { filter: brightness(.96); }
+  button.pri { background: var(--btn-bg,#14284b); color: var(--btn-text,#f1ead8); border-color: var(--btn-border,#14284b); }
+  button:disabled { opacity: .45; cursor: default; }
+  .theme-btn { position: static !important; }
+  dialog { width: min(820px, 94vw); max-height: 92vh; padding: 0; border: 1px solid var(--border2,#b89c68); border-radius: 14px; background: var(--surface,#f4efe3); color: var(--text,#2a2320); box-shadow: var(--shadow,0 7px 24px rgba(0,0,0,.2)); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dg { display: flex; flex-direction: column; max-height: 92vh; }
+  .dg-h { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border,#cab181); }
+  .dg-h h2 { margin: 0 auto 0 0; font-size: 16px; color: var(--title,#14284b); }
+  .dg-b { padding: 14px 16px; overflow: auto; }
+  .dg-f { display: flex; gap: 8px; justify-content: flex-end; padding: 10px 16px; border-top: 1px solid var(--border,#cab181); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--text2,#46585a); }
+  label.w { grid-column: 1 / -1; }
+  input[type=text], select, textarea.f { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 6px 8px; font: 13px ui-monospace, Menlo, Consolas, monospace; border-radius: 8px; border: 1px solid var(--border2,#b89c68); background: var(--bg,#d8cdb5); color: var(--text,#2a2320); }
+  textarea.f { height: 62px; resize: vertical; }
+  .hint { font-weight: 400; color: var(--text3,#556462); }
+  .fl { margin-top: 12px; border: 1px solid var(--border,#cab181); border-radius: 10px; overflow: hidden; }
+  .fl > div:first-child { padding: 5px 10px; font-weight: 700; background: var(--surface2,#ead9bd); display: flex; gap: 8px; }
+  .fl .nt { padding: 4px 10px; font-size: 12px; color: var(--text2,#46585a); }
+  .fl .er { color: var(--red,#7c3a0c); font-weight: 700; }
+  .df-w { overflow-x: auto; }
+  .df { white-space: pre; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; padding: 0 10px; min-width: max-content; }
+  .df.a { background: var(--green-bg,#dfe5d3); color: var(--green,#3f5a3e); }
+  .df.d { background: var(--red-bg,#f6dcbf); color: var(--red,#7c3a0c); }
+  .df.g { color: var(--text3,#556462); opacity: .7; }
+  @media (max-width: 720px) { body { overflow: auto; } .ed { height: auto; } .ed-main { grid-template-columns: 1fr; } .ed-side { max-height: 200px; border-right: 0; border-bottom: 1px solid var(--border,#cab181); } #ta { height: 60vh; flex: none; } }
+</style>
+</head>
+<body>
+<div class="ed">
+  <div class="ed-top">
+    <h1>Редактор проекта</h1>
+    <label class="btn">Загрузить файлы / ZIP<input id="in-f" type="file" multiple hidden accept=".zip,.html,.css,.js,.json,.md,.txt,.svg"></label>
+    <label class="btn">Папка<input id="in-d" type="file" webkitdirectory hidden></label>
+    <button id="b-new">+ Файл</button>
+    <button id="b-cat" class="pri">Добавить категорию</button>
+    <button id="b-save">Сохранить</button>
+    <button id="b-zip">ZIP: изменённые</button>
+    <button id="b-zipall">ZIP: все</button>
+    <button id="b-clear">Очистить</button>
+    <button class="theme-btn" id="theme-btn" type="button">Авто</button>
+  </div>
+  <div class="ed-main">
+    <div class="ed-side"><div class="ed-cnt" id="cnt"></div><div id="list"></div></div>
+    <div class="ed-pane" id="pane"></div>
+  </div>
+</div>
+
+<dialog id="dg">
+  <div class="dg">
+    <div class="dg-h"><h2>Подключить категорию</h2><button id="dg-x" type="button">Закрыть</button></div>
+    <div class="dg-b">
+      <div class="grid">
+        <label class="w">Файл категории (js/categories/…)<select id="c-file"></select></label>
+        <label>id категории<input id="c-id" type="text" placeholder="decode"></label>
+        <label>Тип задания (type)<input id="c-type" type="text" placeholder="decode"></label>
+        <label>Функция рендера<input id="c-fn" type="text" placeholder="renderDecode"></label>
+        <label>Раздел<select id="c-sec"></select></label>
+        <label class="w">Значок: SVG-пути lucide <span class="hint">(внутренность &lt;svg&gt;; пусто — значок не добавлять)</span><textarea id="c-icon" class="f"></textarea></label>
+        <label class="w">CSS-блок категории <span class="hint">(необязательно; будет дописан в конец style.css) · <input id="c-cssf" type="file" accept=".css,.txt"></span><textarea id="c-css" class="f" style="height:90px"></textarea></label>
+      </div>
+      <div id="dg-out"></div>
+    </div>
+    <div class="dg-f"><button id="dg-prev" type="button">Показать изменения</button><button id="dg-ok" type="button" class="pri" disabled>Применить</button></div>
+  </div>
+</dialog>
+
+<script>
+/* ═════════ Чистые правки (идемпотентные): (текст, параметры) → {t, note} ═════════ */
+const rx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const eolOf = t => t.includes('\r\n') ? '\r\n' : '\n';
+const plural = n => { const a = n % 10, b = n % 100; return a == 1 && b != 11 ? 'категория' : (a > 1 && a < 5 && (b < 12 || b > 14)) ? 'категории' : 'категорий'; };
+const sepOf = inner => /['"],\s+['"]/.test(inner) ? ', ' : ',';
+const hasQ = (s, w) => new RegExp(`['"]${rx(w)}['"]`).test(s);
+
+function pIndex(t, { id }) {
+  const src = `js/categories/${id}.js`;
+  if (t.includes(`"${src}"`)) return { t, note: 'скрипт уже подключён — без изменений' };
+  const re = /^([ \t]*)<script src="js\/categories\/[^"]+"><\/script>[^\n]*\n/gm;
+  let m, last; while ((m = re.exec(t))) last = m;
+  if (!last) throw Error('не найден блок <script src="js/categories/…">');
+  const at = last.index + last[0].length;
+  t = t.slice(0, at) + `${last[1]}<script src="${src}"></script>${eolOf(t)}` + t.slice(at);
+  let n;
+  t = t.replace(/(\d+)(\s+)категори\S*(\s*·\s*4\s+уровня)/, (_, a, sp, r) => (n = +a + 1) + sp + plural(n) + r);
+  return { t, note: n ? `скрипт добавлен после последней категории; счётчик → ${n}` : 'скрипт добавлен; счётчик «NN категорий» не найден' };
+}
+
+function pRegistry(t, { id, section }) {
+  const b = t.match(/const SECTIONS\s*=\s*\[[\s\S]*?\n\];/);
+  if (!b) throw Error('не найден массив SECTIONS');
+  if (hasQ(b[0], id)) return { t, note: `'${id}' уже есть в SECTIONS — без изменений` };
+  let ok = false;
+  t = t.replace(new RegExp(`(label:\\s*'${rx(section)}'[^\\n]*?cats:\\s*\\[)([^\\]]*)(\\])`), (_, a, inner, c) => {
+    ok = true;
+    const body = inner.replace(/\s+$/, '');
+    return a + body + (body ? sepOf(inner) : '') + `'${id}'` + inner.slice(body.length) + c;
+  });
+  if (!ok) throw Error(`не найден раздел «${section}»`);
+  return { t, note: `'${id}' добавлен в раздел «${section}»` };
+}
+
+function pEngine(t, { type, fn }) {
+  const notes = []; let ok = false;
+  t = t.replace(/(const noAutoTimer\s*=\s*\[)([^\]]*)(\])/, (m, a, inner, c) => {
+    ok = true;
+    if (hasQ(inner, type)) { notes.push('noAutoTimer: уже есть'); return m; }
+    const body = inner.replace(/\s+$/, '');
+    notes.push(`noAutoTimer: +'${type}'`);
+    return a + body + (body ? sepOf(inner) : '') + `'${type}'` + inner.slice(body.length) + c;
+  });
+  if (!ok) throw Error('не найден массив noAutoTimer');
+  if (new RegExp(`tp\\s*===\\s*['"]${rx(type)}['"]`).test(t)) notes.push('диспетчер: уже есть');
+  else {
+    const re = /^([ \t]*)else if \(tp === '[^']+'\)[ \t]*\w+\(\);[ \t]*$/gm;
+    let m, last; while ((m = re.exec(t))) last = m;
+    if (!last) throw Error('не найдена цепочка else if (tp === …) в диспетчере');
+    const head = `else if (tp === '${type}')`;
+    const line = last[1] + head + ' '.repeat(Math.max(1, 31 - head.length)) + fn + '();';
+    const at = last.index + last[0].length;
+    t = t.slice(0, at) + eolOf(t) + line + t.slice(at);
+    notes.push(`диспетчер: +${fn}()`);
+  }
+  return { t, note: notes.join('; ') };
+}
+
+function pIcons(t, { id, icon }) {
+  if (!icon) return { t, note: 'значок не задан — пропуск (будет эмодзи)' };
+  if (new RegExp(`^\\s*["']${rx(id)}["']\\s*:`, 'm').test(t)) return { t, note: 'значок уже есть — без изменений' };
+  let ok = false;
+  t = t.replace(/^([ \t]*)"schulte5"\s*:/m, (m, ind) => { ok = true; return `${ind}${JSON.stringify(id)}: ${JSON.stringify(icon)},${eolOf(t)}${m}`; });
+  if (!ok) throw Error('не найден ключ "schulte5"');
+  return { t, note: 'значок добавлен перед "schulte5"' };
+}
+
+function pCss(t, { id, css }) {
+  if (!css) return { t, note: 'CSS-блок не приложен — пропуск' };
+  const mark = `js/categories/${id}.js`, e = eolOf(t);
+  if (t.includes(mark) || t.includes(css.trim())) return { t, note: 'CSS-блок уже есть — без изменений' };
+  let blk = css.trim();
+  if (!blk.includes(mark)) blk = `/* ─── ${id} (${mark}) ─── */${e}${blk}`;
+  return { t: t.replace(/\s*$/, '') + e + e + blk + e, note: 'блок дописан в конец' };
+}
+
+const JOBS = [['index.html', pIndex], ['js/registry.js', pRegistry], ['js/engine.js', pEngine], ['js/icons.js', pIcons], ['css/style.css', pCss]];
+
+function plan(files, P) {
+  return JOBS.map(([path, fn]) => {
+    const f = files[path], r = { path, before: f ? f.t : '', after: '', note: '', err: '' };
+    if (!f) { r.err = 'файл не загружен'; return r; }
+    try { const o = fn(f.t, P); r.after = o.t; r.note = o.note; } catch (e) { r.err = e.message; r.after = f.t; }
+    return r;
+  });
+}
+
+/* ═════════ Diff (общий префикс/суффикс + LCS по середине) ═════════ */
+function diffLines(a, b, ctx = 2) {
+  const A = a.split('\n'), B = b.split('\n');
+  let s = 0; while (s < A.length && s < B.length && A[s] === B[s]) s++;
+  let e = 0; while (e < A.length - s && e < B.length - s && A[A.length - 1 - e] === B[B.length - 1 - e]) e++;
+  const x = A.slice(s, A.length - e), y = B.slice(s, B.length - e), mid = [];
+  if (x.length * y.length > 4e6) { x.forEach(l => mid.push(['-', l])); y.forEach(l => mid.push(['+', l])); }
+  else {
+    const W = y.length + 1, L = new Uint16Array((x.length + 1) * W);
+    for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--)
+      L[i * W + j] = x[i] === y[j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+    let i = 0, j = 0;
+    while (i < x.length && j < y.length) {
+      if (x[i] === y[j]) { mid.push([' ', x[i]]); i++; j++; }
+      else if (L[(i + 1) * W + j] >= L[i * W + j + 1]) mid.push(['-', x[i++]]);
+      else mid.push(['+', y[j++]]);
+    }
+    while (i < x.length) mid.push(['-', x[i++]]);
+    while (j < y.length) mid.push(['+', y[j++]]);
+  }
+  const ops = [...A.slice(0, s).map(l => [' ', l]), ...mid, ...A.slice(A.length - e).map(l => [' ', l])];
+  const keep = new Uint8Array(ops.length);
+  ops.forEach((o, k) => { if (o[0] !== ' ') for (let d = -ctx; d <= ctx; d++) if (ops[k + d]) keep[k + d] = 1; });
+  const out = []; let gap = false;
+  ops.forEach((o, k) => { if (keep[k]) { out.push(o); gap = false; } else if (!gap) { out.push(['…', '']); gap = true; } });
+  return out;
+}
+
+/* ═════════ Состояние, localStorage ═════════ */
+const LS = 'attn-editor-v1', $ = s => document.querySelector(s);
+const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const PRESET_ICONS = {"decode": "<circle cx=\"7.5\" cy=\"15.5\" r=\"5.5\"/><path d=\"m21 2-9.6 9.6\"/><path d=\"m15.5 7.5 3 3L22 7l-3-3\"/>", "schulte_orbit": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><circle cx=\"19\" cy=\"5\" r=\"2\"/><circle cx=\"5\" cy=\"19\" r=\"2\"/><path d=\"M10.4 21.9a10 10 0 0 0 9.941-15.416\"/><path d=\"M13.5 2.1a10 10 0 0 0-9.841 15.416\"/>"};
+let F = {}, sel = null, tmr, mt;               // F[path] = { o: исходный|null, t: текущий }
+try { const d = JSON.parse(localStorage[LS] || '{}'); F = d.f || {}; sel = d.s || null; } catch (e) {}
+const changed = f => f.o === null || f.o !== f.t;
+const say = (m, bad) => { const el = $('#msg'); if (!el) return; el.textContent = m; el.className = bad ? 'err' : ''; clearTimeout(mt); mt = setTimeout(() => el.textContent = '', 4000); };
+function save(quiet) {
+  try { localStorage[LS] = JSON.stringify({ f: F, s: sel }); if (!quiet) say('Сохранено в браузере'); }
+  catch (e) { say('Не удалось сохранить в localStorage: ' + e.message, 1); }
+}
+
+/* ═════════ Загрузка файлов ═════════ */
+const KNOWN = { 'index.html': 'index.html', 'style.css': 'css/style.css' };
+['core', 'registry', 'icons', 'engine', 'fit-task', 'theme'].forEach(n => KNOWN[n + '.js'] = 'js/' + n + '.js');
+function normPath(p) {
+  const s = p.replace(/\\/g, '/').replace(/^\.?\//, '').split('/');
+  if (s.length > 1 && !['css', 'js'].includes(s[0])) s.shift();      // корневая папка репозитория/архива
+  if (s.length > 1) return s.join('/');
+  const n = s[0]; return KNOWN[n] || (n.endsWith('.js') ? 'js/categories/' + n : n);
+}
+const okName = n => /\.(html|css|js|json|md|txt|svg)$/i.test(n) && !/(^|\/)(\.|__MACOSX)/.test(n);
+async function readAll(list) {
+  const got = [];
+  for (const f of list) {
+    if (/\.zip$/i.test(f.name)) {
+      if (!window.JSZip) { say('JSZip не загрузился (нет сети?) — ZIP недоступен', 1); continue; }
+      const z = await JSZip.loadAsync(f);
+      for (const e of Object.values(z.files)) if (!e.dir && okName(e.name)) got.push([e.name, await e.async('string')]);
+    } else if (okName(f.webkitRelativePath || f.name)) got.push([f.webkitRelativePath || f.name, await f.text()]);
+  }
+  const items = got.map(([p, t]) => [normPath(p), t]);
+  const clash = items.filter(([p]) => F[p] && changed(F[p]));
+  const skip = clash.length && !confirm(`Заменить несохранённые правки в ${clash.length} файл(ах) загруженными версиями?\n` + clash.map(c => c[0]).join('\n')) ? new Set(clash.map(c => c[0])) : new Set();
+  let n = 0;
+  items.forEach(([p, t]) => { if (!skip.has(p)) { F[p] = { o: t, t }; n++; } });
+  if (n && !sel) sel = Object.keys(F).sort()[0];
+  save(true); draw(); say(`Загружено файлов: ${n}`);
+}
+
+/* ═════════ Интерфейс ═════════ */
+function draw() {
+  const paths = Object.keys(F).sort(), nc = paths.filter(p => changed(F[p])).length;
+  $('#cnt').textContent = `Файлов: ${paths.length} · изменено: ${nc}`;
+  $('#list').innerHTML = paths.map(p => {
+    const i = p.lastIndexOf('/') + 1, f = F[p];
+    return `<div class="ed-file${p === sel ? ' on' : ''}" data-p="${h(p)}"><span><i>${h(p.slice(0, i))}</i>${h(p.slice(i))}</span>${changed(f) ? `<b>${f.o === null ? 'новый' : 'изменён'}</b>` : ''}</div>`;
+  }).join('') || '<div class="ed-cnt">Пока пусто</div>';
+  const pane = $('#pane');
+  if (!sel || !F[sel]) {
+    pane.innerHTML = '<div class="empty"><b>Загрузите файлы проекта</b><br>Кнопки сверху: файлы, ZIP-архив или целая папка (можно и перетащить сюда). Правки хранятся в браузере; потом скачайте изменённые файлы ZIP-архивом и залейте на GitHub.</div>';
+    return;
+  }
+  if (!pane.querySelector('#ta')) {
+    pane.innerHTML = `<div class="ed-bar"><span class="nm" id="nm"></span><button id="b-dl">Скачать файл</button><button id="b-rs">Сбросить к исходному</button><button id="b-rm">Убрать из списка</button></div>
+      <textarea id="ta" spellcheck="false" autocapitalize="off" wrap="off"></textarea><div class="ed-st"><span id="info"></span><span id="msg"></span></div>`;
+  }
+  $('#nm').textContent = sel;
+  const ta = $('#ta'); if (ta.dataset.p !== sel) { ta.value = F[sel].t; ta.dataset.p = sel; ta.scrollTop = 0; }
+  $('#b-rs').disabled = F[sel].o === null || !changed(F[sel]);
+  info();
+}
+const info = () => { const t = F[sel] && F[sel].t; if (t != null) $('#info').textContent = `${t.split('\n').length} строк · ${t.length} симв.`; };
+function dl(name, data) { const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'text/plain;charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+async function zip(onlyChanged) {
+  const ps = Object.keys(F).sort().filter(p => !onlyChanged || changed(F[p]));
+  if (!ps.length) return say('Нет изменённых файлов', 1);
+  if (!window.JSZip) return say('JSZip не загрузился (нет сети?)', 1);
+  const z = new JSZip(); ps.forEach(p => z.file(p, F[p].t));
+  dl(onlyChanged ? 'attention-trainer-changes.zip' : 'attention-trainer-all.zip', await z.generateAsync({ type: 'blob' }));
+  say(`В архиве файлов: ${ps.length}`);
+}
+
+$('#list').onclick = e => { const d = e.target.closest('.ed-file'); if (d) { sel = d.dataset.p; save(true); draw(); } };
+$('#pane').addEventListener('input', e => {
+  if (e.target.id !== 'ta') return;
+  F[sel].t = e.target.value; info(); clearTimeout(tmr); tmr = setTimeout(() => { save(true); draw(); }, 700);
+});
+$('#pane').addEventListener('keydown', e => {
+  if (e.target.id !== 'ta') return;
+  if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText('  ', s, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); }
+});
+$('#pane').addEventListener('click', e => {
+  const id = e.target.id;
+  if (id === 'b-dl') dl(sel.split('/').pop(), F[sel].t);
+  if (id === 'b-rs' && confirm('Вернуть файл к загруженной версии? Правки будут потеряны.')) { F[sel].t = F[sel].o; $('#ta').dataset.p = ''; save(); draw(); }
+  if (id === 'b-rm' && confirm('Убрать файл из списка? (Файл на GitHub не затрагивается.)')) { delete F[sel]; sel = Object.keys(F).sort()[0] || null; $('#pane').innerHTML = ''; save(true); draw(); }
+});
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); } });
+$('#in-f').onchange = e => { readAll([...e.target.files]); e.target.value = ''; };
+$('#in-d').onchange = e => { readAll([...e.target.files]); e.target.value = ''; };
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) readAll([...e.dataTransfer.files]); });
+$('#b-new').onclick = () => {
+  const p = (prompt('Путь нового файла (например, js/categories/decode.js):') || '').trim();
+  if (!p) return; const q = normPath(p);
+  if (!F[q]) F[q] = { o: null, t: '' };
+  sel = q; $('#pane').innerHTML = ''; save(true); draw(); $('#ta').focus();
+};
+$('#b-save').onclick = () => save();
+$('#b-zip').onclick = () => zip(true);
+$('#b-zipall').onclick = () => zip(false);
+$('#b-clear').onclick = () => { if (confirm('Удалить из браузера все загруженные файлы и правки?')) { F = {}; sel = null; localStorage.removeItem(LS); $('#pane').innerHTML = ''; draw(); } };
+
+/* ═════════ Диалог «Добавить категорию» ═════════ */
+const dg = $('#dg'), val = s => $(s).value.trim();
+const params = () => ({ id: val('#c-id'), type: val('#c-type'), fn: val('#c-fn'), section: $('#c-sec').value, icon: parseIcon($('#c-icon').value), css: $('#c-css').value });
+function parseIcon(s) { s = s.trim(); const m = s.match(/<svg[^>]*>([\s\S]*)<\/svg>/i); return (m ? m[1] : s).replace(/\s*\n\s*/g, ''); }
+const stale = () => { $('#dg-ok').disabled = true; $('#dg-out').innerHTML = ''; };
+function fillFromFile() {
+  const p = $('#c-file').value, t = (F[p] || {}).t || '', id = p.split('/').pop().replace(/\.js$/, '');
+  $('#c-id').value = id;
+  const ty = t.match(/\btype\s*:\s*['"]([\w-]+)['"]/); $('#c-type').value = ty ? ty[1] : id;
+  const fns = [...t.matchAll(/^\s*(?:async\s+)?function\s+(render\w*)/gm)].map(m => m[1]);
+  const want = 'render' + (ty ? ty[1] : id).replace(/(^|_)(\w)/g, (_, a, c) => c.toUpperCase());
+  $('#c-fn').value = fns.includes(want) ? want : fns[0] || want;
+  $('#c-icon').value = PRESET_ICONS[id] || ''; $('#c-css').value = '';
+  stale();
+}
+$('#b-cat').onclick = () => {
+  const cats = Object.keys(F).filter(p => /^js\/categories\/[^/]+\.js$/.test(p)).sort();
+  if (!cats.length) return say('Сначала загрузите js/categories/<id>.js и файлы проекта', 1);
+  $('#c-file').innerHTML = cats.map(p => `<option value="${h(p)}">${h(p)}</option>`).join('');
+  const labels = F['js/registry.js'] ? [...F['js/registry.js'].t.matchAll(/label:\s*'([^']+)'/g)].map(m => m[1]) : ['Гибкость', 'Внимание', 'Память'];
+  $('#c-sec').innerHTML = labels.map(l => `<option${l === 'Внимание' ? ' selected' : ''}>${h(l)}</option>`).join('');
+  fillFromFile(); dg.showModal();
+};
+$('#c-file').onchange = fillFromFile;
+$('#dg-x').onclick = () => dg.close();
+['#c-id', '#c-type', '#c-fn', '#c-sec', '#c-icon', '#c-css'].forEach(s => $(s).addEventListener('input', stale));
+$('#c-cssf').onchange = async e => { if (e.target.files[0]) { $('#c-css').value = await e.target.files[0].text(); stale(); } };
+
+let PLAN = [];
+$('#dg-prev').onclick = () => {
+  const P = params(), bad = ['id', 'type', 'fn'].find(k => !/^[A-Za-z_][\w-]*$/.test(P[k]));
+  if (bad) return $('#dg-out').innerHTML = `<div class="fl"><div class="nt er">Заполните id, тип и функцию рендера (латиница, цифры, _).</div></div>`;
+  PLAN = plan(F, P);
+  const src = (F[$('#c-file').value] || {}).t || '';
+  let html = src.includes(`CATS.${P.id}`) ? '' : `<div class="fl"><div class="nt er">В файле категории не найдено CATS.${h(P.id)} — проверьте id.</div></div>`;
+  PLAN.forEach(r => {
+    const ch = !r.err && r.after !== r.before;
+    html += `<div class="fl"><div><span>${h(r.path)}</span></div><div class="nt ${r.err ? 'er' : ''}">${h(r.err || r.note)}</div>`;
+    if (ch) html += '<div class="df-w">' + diffLines(r.before, r.after).map(([k, l]) => `<div class="df ${k === '+' ? 'a' : k === '-' ? 'd' : 'g'}">${k === '…' ? '⋯' : k + ' ' + h(l)}</div>`).join('') + '</div>';
+    html += '</div>';
+  });
+  $('#dg-out').innerHTML = html;
+  $('#dg-ok').disabled = !PLAN.some(r => !r.err && r.after !== r.before);
+  if ($('#dg-ok').disabled && !PLAN.some(r => r.err)) $('#dg-out').insertAdjacentHTML('afterbegin', '<div class="fl"><div class="nt">Категория уже подключена — менять нечего.</div></div>');
+};
+$('#dg-ok').onclick = () => {
+  const ch = PLAN.filter(r => !r.err && r.after !== r.before);
+  ch.forEach(r => F[r.path].t = r.after);
+  sel = ch[0] ? ch[0].path : sel; $('#pane').innerHTML = ''; save(true); draw(); dg.close();
+  say(`Категория подключена, изменено файлов: ${ch.length}`);
+};
+
+draw();
+</script>
+</body>
+</html>
