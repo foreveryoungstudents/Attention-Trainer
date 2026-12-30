@@ -56,6 +56,7 @@ const modal = document.querySelector('.modal-overlay.open .modal');
 const area  = document.getElementById('task-area');
 if (!modal || !area) return;
 area.style.zoom = '';                                   // меряем при естественном размере
+if (area.classList.contains('xl')) return;             // развёрнуто кнопкой «На весь экран»: масштаб подбирает expand.js
 /* логические таблицы: никакого zoom — ширина и прокрутка в lgp-layout.js */
 if (area.querySelector('.lgp')) return;
 if (!AUTO_ZOOM && !area.querySelector('[data-fit]')) return;

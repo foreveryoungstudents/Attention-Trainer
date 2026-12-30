@@ -1,5 +1,5 @@
 /* ── НАЙДИ ПАРУ (бывший «Поиск в сетке»; id grid_search сохранён) ──
-   Картинки берутся из готовых наборов: DIFF_THEMES (diff.js), picSvg (pictures.js) и FR_POOL, frSvg (face_recall.js).
+   Картинки берутся из готовых наборов: DIFF_THEMES (diff.js), picSvg (pictures.js) и FR_POOL, frPic (face_recall.js).
    Все карточки с самого начала закрыты. Ошибки не считаются: зачёт, когда открыты все пары. */
 (function () {
   const LV = [
@@ -13,13 +13,10 @@
   function pictures(cfg) {
     if (cfg.kind === 'faces' || cfg.kind === 'similar') {
       let src = FR_POOL;
-      if (cfg.kind === 'similar') { const g = pick(['m', 'f']); src = src.filter(p => p.face.g === g); }
+      if (cfg.kind === 'similar') { const g = pick(['m', 'f']); src = src.filter(p => p.g === g); }
       const list = frApart(src, cfg.n);
-      for (const p of shu(src)) {                     // не хватило очень разных — добираем отличающиеся хотя бы тремя чертами
-        if (list.length >= cfg.n) break;
-        if (!list.includes(p) && list.every(q => frSeen(p.face, q.face) >= 3)) list.push(p);
-      }
-      return list.map(p => frSvg(p.face, 100));
+      list.push(...shu(src.filter(p => !list.includes(p))).slice(0, cfg.n - list.length));
+      return list.map(p => frPic(p));
     }
     if (cfg.kind === 'emoji') {                       // по одной картинке из разных «семейств»
       return shu(Object.values(DIFF_THEMES).filter(t => t !== DIFF_THEMES['Печатные символы']).flat())
@@ -37,31 +34,26 @@
     gen() { return { type: 'pairs' }; }
   };
 
-  /* карточки заполняют всё свободное место ровной сеткой */
+  /* карточки на всё окно: подбираем число колонок, при котором они получаются самыми крупными */
   function fit() {
     const grid = document.querySelector('#task-area .pr-grid');
     if (!grid) return;
     const n = grid.children.length, gap = 10;
-    const modal = document.getElementById('modal'), big = modal.classList.contains('big');
-    const foot = modal.querySelector('.modal-foot').offsetHeight;
-    const W = grid.parentElement.clientWidth;
-    const H = window.innerHeight - grid.getBoundingClientRect().top - foot - (big ? 44 : 50);
-    let best = null;
+    const xl = !!grid.closest('.xl');
+    const foot = xl ? 0 : document.querySelector('#modal .modal-foot').offsetHeight;
+    const W = grid.parentElement.clientWidth - (xl ? 32 : 0);
+    const H = window.innerHeight - grid.getBoundingClientRect().top - foot - 50;   // 50 — строка счёта пар
+    let best = { c: 0, cols: 4 };
     for (let cols = 3; cols <= 12; cols++) {
       if (n % cols) continue;                                // только ровные ряды
-      const rows = n / cols;
-      let cw = (W - gap * (cols - 1)) / cols, ch = (H - gap * (rows - 1)) / rows;
-      cw = Math.min(cw, ch * 1.5); ch = Math.min(ch, cw * 1.45);   // не слишком широкая и не слишком вытянутая
-      if (!best || cw * ch > best.cw * best.ch) best = { cols, cw, ch };   // где занято больше всего экрана
+      const c = Math.min((W - gap * (cols - 1)) / cols, (H - gap * (n / cols - 1)) / (n / cols) / 1.2);
+      if (c > best.c) best = { c, cols };
     }
-    let { cw, ch } = best;
-    if (!big) { const k = Math.min(1, 260 / cw); cw *= k; ch *= k; }
-    grid.style.setProperty('--c', Math.floor(Math.max(48, cw)) + 'px');
-    grid.style.setProperty('--h', Math.floor(Math.max(58, ch)) + 'px');
+    grid.style.setProperty('--c', Math.floor(Math.max(48, Math.min(xl ? 420 : 260, best.c))) + 'px');
     grid.style.setProperty('--cols', best.cols);
   }
-  window.fitPairs = fit;
   window.addEventListener('resize', fit);
+  window.addEventListener('pairs-fit', fit);
 
   window.renderPairs = function () {
     const cfg = LV[getLvl().id - 1];

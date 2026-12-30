@@ -40,27 +40,21 @@ const DIFF_LEVELS = [
 ];
 const DIFF_SEC = 30;   // секунд на запоминание и столько же на ответ, на всех уровнях
 const DIFF_SEEN = new Set();   // уже показанные поля — чтобы не повторялись
-let DIFF_LAST_THEME = '';
 
+// поле из портретов; замена — на человека того же пола, которого на поле нет
 function diffTry(cfg) {
-  const G = cfg.g, N = G * G, n = cfg.n;
-  // тема: не та же, что в прошлый раз, и достаточно большая: на поле нет одинаковых эмодзи и остаются свободные для замен
-  const names = Object.keys(DIFF_THEMES).filter(t => t !== DIFF_LAST_THEME && DIFF_THEMES[t].flat().length >= N + n);
-  const theme = names.length ? pick(names)
-    : Object.keys(DIFF_THEMES).sort((a, b) => DIFF_THEMES[b].flat().length - DIFF_THEMES[a].flat().length)[0];
-  DIFF_LAST_THEME = theme;
-  const fams = DIFF_THEMES[theme], flat = fams.flat();
-  const orig = shu(flat).slice(0, N);
-  const mod = orig.slice(), diffs = [];
-  const taken = new Set(orig);                       // всё, что уже есть на поле: новая картинка не должна повторять ни одну из них
-  for (const c of shu([...Array(N).keys()]).slice(0, n)) {
-    const fam = DIFF_FAM[orig[c]];
-    let cand = flat.filter(x => !taken.has(x) && !fam.includes(x));   // другое семейство той же темы
-    if (!cand.length) cand = flat.filter(x => !taken.has(x));          // запасной вариант
-    const e = pick(cand);
-    mod[c] = e; taken.add(e); diffs.push({ cells: [c] });
+  const G = cfg.g, N = G * G;
+  // сначала непохожие друг на друга, затем добираем остальных
+  const uniq = frApart(FR_POOL, N);
+  const orig = shu(uniq.concat(shu(FR_POOL.filter(p => !uniq.includes(p))).slice(0, N - uniq.length))), mod = orig.slice(), diffs = [];
+  const taken = new Set(orig);
+  for (const c of shu([...Array(N).keys()]).slice(0, cfg.n)) {
+    const free = FR_POOL.filter(x => x.g === orig[c].g && x.fam !== orig[c].fam && !taken.has(x));
+    const rare = free.filter(x => ![...taken].some(t => t.fam === x.fam));
+    const p = pick(rare.length ? rare : free);
+    mod[c] = p; taken.add(p); diffs.push({ cells: [c] });
   }
-  return { grid: G, orig, mod, diffs };
+  return { grid: G, orig: orig.map(p => p.src), mod: mod.map(p => p.src), diffs };
 }
 
 function diffGenerate(lvl) {
@@ -85,8 +79,8 @@ function renderDiff() {
 
 function diffBuildGrid(sc, modified, clickable) {
   return (modified ? sc.mod : sc.orig).map((em, i) => clickable
-    ? `<div class="diff-cell" data-i="${i}" onclick="diffClick(this)">${picSvg(em)}</div>`
-    : `<div class="diff-cell">${picSvg(em)}</div>`
+    ? `<div class="diff-cell" data-i="${i}" onclick="diffClick(this)"><img src="${em}" alt="Лицо" draggable="false"></div>`
+    : `<div class="diff-cell"><img src="${em}" alt="Лицо" draggable="false"></div>`
   ).join('');
 }
 
@@ -136,7 +130,7 @@ function diffFit(W) {
     force(img, 'gap', gap + 'px'); force(img, 'justify-content', 'center');
     img.querySelectorAll('.diff-cell').forEach(c => {     // по отдельным свойствам, чтобы не стереть отметки (outline, фон)
       force(c, 'transition', 'background-color .15s, border-color .15s, outline-color .15s');   // цвет плавно, размер — никогда
-      force(c, 'flex', 'none'); force(c, 'width', cell + 'px'); force(c, 'height', cell + 'px'); force(c, 'min-width', '0'); force(c, 'min-height', '0');
+      force(c, 'flex', 'none'); force(c, 'width', cell + 'px'); force(c, 'height', Math.round(cell * 1.2) + 'px'); force(c, 'min-width', '0'); force(c, 'min-height', '0');
       force(c, 'aspect-ratio', 'auto'); force(c, 'box-sizing', 'border-box'); force(c, 'margin', '0'); force(c, 'padding', '0');
       force(c, 'font-size', Math.round(cell * 0.55) + 'px'); force(c, 'line-height', '1');
       force(c, 'display', 'flex'); force(c, 'align-items', 'center'); force(c, 'justify-content', 'center'); force(c, 'overflow', 'hidden');

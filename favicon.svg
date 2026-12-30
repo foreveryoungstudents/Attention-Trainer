@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 165 344 344">
   <defs>
-    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="16" x2="0" y2="48">
-      <stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#e8b93c"/><stop offset=".75" stop-color="#b07a14"/><stop offset="1" stop-color="#f0c95a"/>
+    <linearGradient id="g" x1="0" y1="265" x2="0" y2="415" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff1a8"/><stop offset=".4" stop-color="#e8b830"/><stop offset=".65" stop-color="#b87d12"/><stop offset="1" stop-color="#f0c850"/>
     </linearGradient>
-    <path id="p" d="M32 32C24 17 4 15 4 32S24 47 32 32S60 15 60 32S40 47 32 32Z"/>
+    <path id="i" d="M199 352C167 321 137 287 100 287C68 287 46 309 46 340C46 372 68 395 100 395C139 395 167 383 199 352C230 321 259 287 295 287C326 287 347 309 347 339C347 372 324 395 293 395C256 395 230 382 199 352Z"/>
   </defs>
-  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
-    <use href="#p" y="2" stroke="#4a3005" stroke-width="9"/>
-    <use href="#p" stroke="url(#g)" stroke-width="8"/>
-    <use href="#p" y="-2" stroke="#fffbe0" stroke-width="1.6" opacity=".85"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#i" stroke="#4a2f05" stroke-width="44" transform="translate(0 8)"/>
+    <use href="#i" stroke="url(#g)" stroke-width="34"/>
+    <use href="#i" stroke="#fff8d0" stroke-width="7" opacity=".85" transform="translate(-2 -8)"/>
   </g>
 </svg>
