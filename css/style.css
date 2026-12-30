@@ -843,9 +843,9 @@ button.qg-cell:hover:not(:disabled) { background: var(--surface2); }
 .modal:has(.pr-grid) .modal-body { max-width: none; width: 100%; padding-top: .6rem; padding-bottom: .4rem; }
 .modal:has(.pr-grid) #sess-lbl,
 .modal:has(.pr-grid) .tbar-wrap { display: none; }
-.pr-card { width: var(--c); height: calc(var(--c) * 1.2); padding: 3px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--surface2); border: 2px solid var(--border2); border-radius: 10px; cursor: pointer; color: var(--text); }
-.pr-card span { visibility: hidden; width: 100%; font-size: calc(var(--c) * .55); line-height: 1.2; text-align: center; }
-.pr-card svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+.pr-card { width: var(--c); height: var(--h, calc(var(--c) * 1.2)); min-width: 0; min-height: 0; padding: 3px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--surface2); border: 2px solid var(--border2); border-radius: 10px; cursor: pointer; color: var(--text); }
+.pr-card span { visibility: hidden; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: calc(var(--c) * .55); line-height: 1.2; text-align: center; }
+.pr-card svg { display: block; width: 100%; height: 100%; }
 .pr-card.open { background: var(--surface); }
 .pr-card.open span { visibility: visible; }
 .pr-card.ok { border-color: var(--green-bd); background: var(--green-bg); }
@@ -855,10 +855,20 @@ button.qg-cell:hover:not(:disabled) { background: var(--surface2); }
 
 /* картинки (js/pictures.js) */
 .diff-cell .pic { width: 74%; height: 74%; display: block; }
-.pr-card .pic { width: 84%; height: auto; margin: 0 auto; border-radius: 0; }
+.pr-card .pic { width: 84%; height: 84%; margin: 0 auto; }
 
 /* логотип в шапке */
 .header-brand { display: flex; align-items: center; gap: 14px; }
 .header-logo { flex: none; width: 76px; height: 76px; border-radius: 14px; }
 .credits { margin-top: 2rem; text-align: center; font-size: 12px; color: var(--text2); }
 .credits a { color: inherit; }
+
+/* кнопка «на весь экран» для заданий с картинками (js/expand.js) */
+.expand-btn { display: none; align-items: center; gap: 6px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; color: var(--text); background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; cursor: pointer; }
+.expand-btn.show { display: inline-flex; }
+.modal.big .modal-head { position: fixed; top: 6px; right: 8px; z-index: 30; padding: 0; background: none; border: 0; }
+.modal.big .modal-title, .modal.big .modal-badge, .modal.big .modal-close,
+.modal.big #sess-lbl, .modal.big #task-lvl, .modal.big .tbar-wrap { display: none; }
+.modal.big .modal-body { max-width: none; width: 100%; padding: 48px 10px 4px; overflow-x: hidden; }
+.modal.big #task-area { transform-origin: top center; }
+.modal.big .modal-foot { padding-top: 6px; padding-bottom: 6px; }

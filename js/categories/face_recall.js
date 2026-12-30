@@ -462,8 +462,14 @@ function frFig(o, w, h, mode, table) {
     if (n !== 'pk') g += frHand(c0, n === 'kn' ? Math.PI / 2 : Math.atan2(c0[1] - B[1], c0[0] - B[0]), -d, w * T.hd, sk);
     else g += Ln(c[0] - .07, c[1] - .02, c[0] + .07, c[1] + .02, 'rgba(0,0,0,.45)', .025);   // край кармана
     const box = (dx, dy, bw, bh, f) => `<rect x="${(c0[0] + dx * w).toFixed(1)}" y="${(c0[1] + dy * h).toFixed(1)}" width="${(bw * w).toFixed(1)}" height="${(bh * h).toFixed(1)}" rx="2" fill="${f}" ${st}/>`;
-    if (n === 'ph' || n === 'ear') g += box(-.055, -.13, .11, .17, '#1d2733');
-    if (n === 'cup') g += box(-.065, -.12, .13, .13, '#f4f1ea');
+    const X0 = v => (c0[0] + v * w).toFixed(1), Y0 = v => (c0[1] + v * h).toFixed(1);
+    if (n === 'ph' || n === 'ear') g += box(-.06, -.15, .12, .2, '#1d2733') + box(-.045, -.125, .09, .14, '#7fb6d9') +
+      `<circle cx="${X0(0)}" cy="${Y0(.033)}" r="${(w * .011).toFixed(1)}" fill="#c9d2dc"/>`;
+    if (n === 'cup') g +=   // кружка: ручка, сужающийся корпус, кофе и пар
+      `<path d="M${X0(.055)},${Y0(-.085)}C${X0(.14)},${Y0(-.095)} ${X0(.135)},${Y0(.005)} ${X0(.045)},${Y0(-.005)}" fill="none" stroke="#c0392b" stroke-width="${(w * .028).toFixed(1)}"/>` +
+      `<path d="M${X0(-.07)},${Y0(-.12)}L${X0(.07)},${Y0(-.12)}L${X0(.052)},${Y0(.03)}Q${X0(0)},${Y0(.055)} ${X0(-.052)},${Y0(.03)}Z" fill="#d9534f" ${st}/>` +
+      `<ellipse cx="${X0(0)}" cy="${Y0(-.12)}" rx="${(w * .07).toFixed(1)}" ry="${(h * .018).toFixed(1)}" fill="#5a3420" stroke="#f4f1ea" stroke-width="1.5"/>` +
+      `<path d="M${X0(-.025)},${Y0(-.155)}q${(w * .03).toFixed(1)},${(-h * .03).toFixed(1)} 0,${(-h * .06).toFixed(1)}M${X0(.03)},${Y0(-.155)}q${(w * .03).toFixed(1)},${(-h * .03).toFixed(1)} 0,${(-h * .06).toFixed(1)}" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.5" stroke-linecap="round"/>`;
     if (n === 'ear') over += fill(10) + g; else if (table) front += fill(10) + g; else u += g;
   }
 
@@ -478,7 +484,8 @@ function frFig(o, w, h, mode, table) {
   if (top === 'shirt' || top === 'coat') v += P([[-.16, .86], [-.03, 1.04], [0, .9]], o.c2) + P([[.16, .86], [.03, 1.04], [0, .9]], o.c2);
   if (top === 'jacket') v += P([[-.2, .9], [-.11, 1.28], [-.04, .92]], o.sh) + P([[.2, .9], [.11, 1.28], [.04, .92]], o.sh);
   if (top === 'hoodie') v += Ln(-.06, .93, -.07, 1.27, '#f4f1ea', .025) + Ln(.06, .93, .07, 1.27, '#f4f1ea', .025);
-  if (top === 'scarf') v += R(-.2, .86, .4, .16, o.c2, .08) + R(.03, .95, .14, .65, o.c2, .04);
+  if (top === 'scarf') v += R(-.2, .86, .4, .16, o.c2, .08) + P([[.04, .95], [.17, .95], [.2, 1.55], [.03, 1.56]], o.c2) +
+    [.045, .08, .115, .15, .185].map(x => Ln(x, 1.555, x, 1.64, o.c2, .022)).join('') + Ln(.035, 1.45, .195, 1.44, 'rgba(0,0,0,.25)', .025);
   if (o.bag === 1) {
     if (stand && pose[cx < 180 ? 1 : -1] === 'd') {                             // сумка висит на ручке в кисти
       const [hx, hy] = hands[cx < 180 ? 1 : -1], bw = w * .34;

@@ -229,7 +229,7 @@ function save(quiet) {
 
 /* ═════════ Загрузка файлов ═════════ */
 const KNOWN = { 'index.html': 'index.html', 'style.css': 'css/style.css' };
-['core', 'registry', 'icons', 'engine', 'fit-task', 'theme'].forEach(n => KNOWN[n + '.js'] = 'js/' + n + '.js');
+['core', 'registry', 'icons', 'engine', 'fit-task', 'theme', 'pictures', 'expand'].forEach(n => KNOWN[n + '.js'] = 'js/' + n + '.js');
 function normPath(p) {
   const s = p.replace(/\\/g, '/').replace(/^\.?\//, '').split('/');
   if (s.length > 1 && !['css', 'js'].includes(s[0])) s.shift();      // корневая папка репозитория/архива

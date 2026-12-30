@@ -37,23 +37,30 @@
     gen() { return { type: 'pairs' }; }
   };
 
-  /* карточки на всё окно: подбираем число колонок, при котором они получаются самыми крупными */
+  /* карточки заполняют всё свободное место ровной сеткой */
   function fit() {
     const grid = document.querySelector('#task-area .pr-grid');
     if (!grid) return;
     const n = grid.children.length, gap = 10;
-    const foot = document.querySelector('#modal .modal-foot').offsetHeight;
+    const modal = document.getElementById('modal'), big = modal.classList.contains('big');
+    const foot = modal.querySelector('.modal-foot').offsetHeight;
     const W = grid.parentElement.clientWidth;
-    const H = window.innerHeight - grid.getBoundingClientRect().top - foot - 50;   // 50 — строка счёта пар
-    let best = { c: 0, cols: 4 };
+    const H = window.innerHeight - grid.getBoundingClientRect().top - foot - (big ? 44 : 50);
+    let best = null;
     for (let cols = 3; cols <= 12; cols++) {
       if (n % cols) continue;                                // только ровные ряды
-      const c = Math.min((W - gap * (cols - 1)) / cols, (H - gap * (n / cols - 1)) / (n / cols) / 1.2);
-      if (c > best.c) best = { c, cols };
+      const rows = n / cols;
+      let cw = (W - gap * (cols - 1)) / cols, ch = (H - gap * (rows - 1)) / rows;
+      cw = Math.min(cw, ch * 1.5); ch = Math.min(ch, cw * 1.45);   // не слишком широкая и не слишком вытянутая
+      if (!best || cw * ch > best.cw * best.ch) best = { cols, cw, ch };   // где занято больше всего экрана
     }
-    grid.style.setProperty('--c', Math.floor(Math.max(48, Math.min(260, best.c))) + 'px');
+    let { cw, ch } = best;
+    if (!big) { const k = Math.min(1, 260 / cw); cw *= k; ch *= k; }
+    grid.style.setProperty('--c', Math.floor(Math.max(48, cw)) + 'px');
+    grid.style.setProperty('--h', Math.floor(Math.max(58, ch)) + 'px');
     grid.style.setProperty('--cols', best.cols);
   }
+  window.fitPairs = fit;
   window.addEventListener('resize', fit);
 
   window.renderPairs = function () {
