@@ -853,15 +853,10 @@ button.qg-cell:hover:not(:disabled) { background: var(--surface2); }
 .pr-card:disabled { cursor: default; }
 .pr-status { margin-top: 10px; text-align: center; font-size: 14px; color: var(--text2); }
 
-/* картинки (js/pictures.js) */
-.diff-cell .pic { width: 74%; height: 74%; display: block; }
-.pr-card .pic { width: 84%; height: auto; margin: 0 auto; border-radius: 0; }
 
 /* логотип в шапке */
 .header-brand { display: flex; align-items: center; gap: 14px; }
 .header-logo { flex: none; width: 76px; height: 76px; border-radius: 14px; }
-.credits { margin-top: 2rem; text-align: center; font-size: 12px; color: var(--text2); }
-.credits a { color: inherit; }
 
 /* ─── «На весь экран» (js/expand.js) ─── */
 .xl-btn { display: block; margin: 0 0 8px auto; padding: 8px 14px; font: inherit; font-size: 14px; color: var(--text); background: var(--surface); border: 1px solid var(--border2); border-radius: 10px; cursor: pointer; }
@@ -900,3 +895,22 @@ button.qg-cell:hover:not(:disabled) { background: var(--surface2); }
 .fr-wall .fr-hit.ok { border-color: #2f9e55; }
 .fr-wall .fr-hit.miss { border: 4px dashed #2f9e55; }
 .fr-wall .fr-hit.no { border-color: #d93a2f; }
+
+/* ── «Переключение» с рамками: подсказки и телефон ── */
+.st-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; max-width: 900px; margin-bottom: 10px; flex-shrink: 0; }
+.st-legend span { display: flex; align-items: center; justify-content: center; text-align: center; padding: 3px 4px; font: 600 clamp(12px, 1.5vw, 22px)/1.2 Manrope, Arial, sans-serif; }
+.modal:has(.st-legend) #task-area > .task-vis { min-height: 170px; }
+.modal:has(.st-legend) .modal-body { overflow-y: auto; }
+.modal:has(.st-legend) .opts { display: grid; grid-template-columns: 1fr 1fr; }
+.modal:has(.st-legend) .opt { min-width: 0; padding-left: 4px; padding-right: 4px; }
+/* ── Календарь занятий ── */
+.pg-save { margin-top: 1rem; }
+.pg-note { font-size: 13px; color: var(--text3); }
+dialog.pg { margin: auto; width: min(440px, 94vw); max-height: 92dvh; box-sizing: border-box; padding: 14px; background: var(--bg); color: var(--text); border: 1px solid var(--border2); border-radius: 14px; }
+.pg button, .pg label { font: inherit; padding: 8px 10px; background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: 8px; cursor: pointer; }
+.pg-head, .pg-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pg-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin-top: 10px; }
+.pg .pg-grid button { padding: 8px 0; }
+.pg .pg-grid button.has { background: #2f9e55; color: #fff; }
+.pg .pg-grid button.sel { outline: 3px solid var(--amber-bd); }
+.pg ul { padding-left: 18px; font-size: 14px; }

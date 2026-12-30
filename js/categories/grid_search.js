@@ -1,31 +1,21 @@
 /* ── НАЙДИ ПАРУ (бывший «Поиск в сетке»; id grid_search сохранён) ──
-   Картинки берутся из готовых наборов: DIFF_THEMES (diff.js), picSvg (pictures.js) и FR_POOL, frPic (face_recall.js).
+   Картинки берутся из готовых наборов: FR_POOL, frPic (face_recall.js).
    Все карточки с самого начала закрыты. Ошибки не считаются: зачёт, когда открыты все пары. */
 (function () {
   const LV = [
     //  пар, что на карточках
-    { n: 6,  kind: 'emoji',   info: 'разные картинки' },
-    { n: 8,  kind: 'alike',   info: 'похожие картинки' },
+    { n: 6,  kind: 'faces',   info: 'лица' },
+    { n: 8,  kind: 'faces',   info: 'лица' },
     { n: 10, kind: 'faces',   info: 'лица' },
     { n: 12, kind: 'similar', info: 'похожие лица' }
   ];
 
   function pictures(cfg) {
-    if (cfg.kind === 'faces' || cfg.kind === 'similar') {
-      let src = FR_POOL;
-      if (cfg.kind === 'similar') { const g = pick(['m', 'f']); src = src.filter(p => p.g === g); }
-      const list = frApart(src, cfg.n);
-      list.push(...shu(src.filter(p => !list.includes(p))).slice(0, cfg.n - list.length));
-      return list.map(p => frPic(p));
-    }
-    if (cfg.kind === 'emoji') {                       // по одной картинке из разных «семейств»
-      return shu(Object.values(DIFF_THEMES).filter(t => t !== DIFF_THEMES['Печатные символы']).flat())
-        .slice(0, cfg.n).map(f => picSvg(pick(f)));
-    }
-    // похожие: по две картинки из одного семейства, всё из одной темы
-    const theme = pick(Object.values(DIFF_THEMES).filter(t =>
-      t.reduce((s, f) => s + Math.min(f.length, 2), 0) >= cfg.n));
-    return shu(theme).flatMap(f => shu(f).slice(0, 2)).slice(0, cfg.n).map(picSvg);
+    let src = FR_POOL;
+    if (cfg.kind === 'similar') { const g = pick(['m', 'f']); src = src.filter(p => p.g === g); }
+    const list = frApart(src, cfg.n);
+    list.push(...shu(src.filter(p => !list.includes(p))).slice(0, cfg.n - list.length));
+    return list.map(p => frPic(p));
   }
 
   CATS.grid_search = {

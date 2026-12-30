@@ -66,6 +66,11 @@
     `<div style="position:relative;margin:0 auto;width:100%;max-width:calc(var(--sz)*14);` +
     `height:calc(var(--sz)*3);${css || ''}">${inner}</div>`;
 
+  /* подсказки к рамкам (сплошная, пунктирная, двойная): всегда в одну строку из трёх */
+  const ruleLegend = texts => `<div class="st-legend">` +
+    ['3px solid', '3px dashed', '6px double'].map((b, i) =>
+      `<span style="border:${b} var(--text2)">${texts[i]}</span>`).join('') + `</div>`;
+
   /* позиции слова внутри рамки */
   const SIDE = {
     left:  'left:4%;top:50%;transform:translateY(-50%)',
@@ -132,21 +137,14 @@
       opp:   'border:10px double var(--text2);'
     }[rule];
 
-    const chip = (css, txt) =>
-      `<span style="display:inline-block;padding:2px 12px;margin:3px 6px;font:600 clamp(14px,1.5vw,24px) Manrope,Arial,sans-serif;${css}">${txt}</span>`;
-    const legend =
-      `<div style="margin-bottom:12px">` +
-      chip('border:3px solid var(--text2)',  'сплошная — по стрелке') +
-      chip('border:3px dashed var(--text2)', 'пунктир — по слову') +
-      chip('border:6px double var(--text2)', 'двойная — наоборот от стрелки') +
-      `</div>`;
+    const legend = ruleLegend(['по стрелке', 'по слову', 'наоборот от стрелки']);
 
     const ans = rule === 'arrow' ? a : rule === 'word' ? w : DIR_OPP[a];
     /* ориентир — слово → на кнопках СТРЕЛКИ; ориентир — стрелка (прямо или наоборот) → на кнопках СЛОВА */
     const onArrows = rule === 'word';
     const label = d => onArrows ? DIRS[d].arr : DIRS[d].opt;
     return {
-      fit: 'min(calc((100cqh - 64px) / 3), 7cqw)',
+      fit: 'min(calc((100cqh - 72px) / 3), 9cqw)',
       q: 'Hаправление? => Смотри на <b>рамку</b>.',
       vis: legend + stage(arrowSvg(DIRS[a].ang) + sideWord(DIRS[w].word, wSide), frame),
       ans: label(ans),
@@ -265,12 +263,7 @@
       word: 'border:5px dashed var(--text2);',
       len:  'border:10px double var(--text2);'
     }[rule];
-    const chip = (css, txt) =>
-      `<span style="display:inline-block;padding:2px 12px;margin:3px 6px;font:600 clamp(14px,1.5vw,24px) Manrope,Arial,sans-serif;${css}">${txt}</span>`;
-    const legend = `<div style="margin-bottom:12px">` +
-      chip('border:3px solid var(--text2)',  'сплошная — цвет чернил') +
-      chip('border:3px dashed var(--text2)', 'пунктир — слово') +
-      chip('border:6px double var(--text2)', 'двойная — число букв') + `</div>`;
+    const legend = ruleLegend(['цвет чернил', 'слово', 'число букв']);
     const inner = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">` +
                   wordSpan(word, ink, 1.2) + `</div>`;
     let ans, opts;
@@ -282,7 +275,7 @@
       opts = opts4(ans, [ink, word], COL);
     }
     return {
-      fit: 'min(calc((100cqh - 64px) / 3), 7cqw)',
+      fit: 'min(calc((100cqh - 72px) / 3), 7cqw)',
       q: 'Что назвать? Смотри на <b>рамку</b>.',
       vis: legend + stage(inner, frame),
       ans, opts
