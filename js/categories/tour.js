@@ -301,7 +301,7 @@
     }).join('');
     return `<div class="lgp"><div><b>${s.title}</b><p>${s.story}</p><p><b>Едут:</b> взрослых ${s.adults}${s.kids.length ? `; дети: ${s.kids.map(k => `${k < 1 ? '9 мес.' : k + ' л.'} (${share(k) * 100}% цены)`).join(', ')}` : ''}. Цены туров указаны сразу за всех, кто едет.<br><b>Вариант подработки:</b> ${s.side.split(', +')[0]}, ${s.rate} тыс ₽ в месяц на всех; копим ${s.months} мес. Зарплата идёт на жизнь.</p>
 <p><b>Хотим:</b> ${s.wish.map(([n], i) => `${n} (+${s.wish.length - i})`).join(', ')}.${s.months ? ' Каждый месяц накоплений: −1 балл.' : ''}</p>
-<ul class="lgp-cl s">${rows.map(x => `<li>${info(x, s)}</li>`).join('')}</ul></div>
+<ul class="lgp-cl s">${rows.map(x => `<li><details${innerWidth > 900 ? ' open' : ''}><summary><b>${x.n}</b> · ${cost(s, x)} тыс ₽</summary>${info(x, s).replace(/^<b>.*?<\/b>: /, '')}</details></li>`).join('')}</ul></div>
 <div><div class="lgp-sc"><table class="lgp-t">
 <tr><th class="r${given ? ' lgp-given' : ''}" rowspan="2">${given ? `УЖЕ УЧТЕНО:${base(s).slice(0, 3).map(([n]) => `<div>${n}</div>`).join('')}` : 'ЧТО ПОЛУЧАЕМ →'}</th>${head}</tr>
 <tr>${rows.map((x, i) => `<th class="v tr-p${sep(i)}" data-i="${i}" onclick="trPick(this)"><span>${x.n}</span></th>`).join('')}</tr>${body}${s.months ? `<tr><th class="r">копить, мес. (−1 балл за мес.)</th>${rows.map((x, i) => `<td class="lgp-c${sep(i)}"><input class="tr-m" size="2" style="width:2.2em" data-i="${i}" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Сколько месяцев копить: ${x.n}"></td>`).join('')}</tr>` : ''}
@@ -484,6 +484,8 @@
 .lgp-t .lgp-given{font-size:.85em;line-height:1.3;padding:.5em .6em;vertical-align:middle}
 .lgp-t .lgp-given div{font-weight:400;margin-top:.3em}
 .lgp-t .tr-p{cursor:pointer}
+.lgp summary{cursor:pointer;padding:.25em 0}
+.modal:has(.lgp) .modal-foot{position:sticky;bottom:0;z-index:10;background:var(--bg)}
 .lgp-t .tr-p.on{box-shadow:inset 0 0 0 2px var(--title)}
 .lgp-t .tr-p.good{background:var(--green-bg);color:var(--green)}
 .lgp-t .tr-p.bad{background:rgba(229,57,53,.42)}

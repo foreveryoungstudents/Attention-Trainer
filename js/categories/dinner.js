@@ -174,6 +174,7 @@ a:us:$:0.012|Араб в Нью-Йорке|Юсуф:!pork Юсуф:local Юсу�
     });
     const ok = eat.map(e => res.map(x => !x.over && !x.gone && okHard(e, x.r)));
     if (ok.some(a => !a.some(Boolean))) return null;
+    if (hard.some(h => !res.some(x => h.c[1](x.r, cu) === h.ban))) return null;
     const pts = eat.map(e => res.map(x => e.wish.reduce((s, w) => s + (w.c[1](x.r, cu) ? w.w : 0), 0)));
 
     function plan(S) {
@@ -243,11 +244,11 @@ ${eaters}${info}
 <details class="lgp-i"${innerWidth > 900 ? ' open' : ''}><summary><b>Рецепты</b></summary><ul class="lgp-cl s">${li(g.res.map(({ r, price }) => `<b>${r.name}</b>${abroad(r) ? ' ★ местное' : ''}, ${r.time} мин${g.home ? '' : ', ' + g.money(price)}: ${r.need.map(([k, q]) => g.home ? `${nm(k)} ${q} ${unit(k)}` : nm(k)).join(', ')}`))}</ul></details>
 </div>
 <div><div class="lgp-sc"><table class="lgp-t">
-<tr><th class="r" rowspan="2">БЛЮДО</th>${blocks.map(b => `<th class="g sep" colspan="${b[1].length}">${b[0]}</th>`).join('')}<th class="g sep">ИТОГ</th></tr>
-<tr>${cols.map(c => `<th class="v${c.sep}" title="${c.n}"><span>${c.n}</span></th>`).join('')}<th class="v sep"><span>${g.home ? 'готовим' : 'заказываем'}</span></th></tr>
-${g.res.map((x, i) => `<tr><th class="r" title="${x.r.name}">${x.r.name}</th>${cols.map((c, k) => `<td class="lgp-c dn-c${c.sep}" data-i="${i}" data-k="${k}" data-s="0" onclick="dnTap(this)"></td>`).join('')}<td class="lgp-c dn-p sep" data-i="${i}" data-s="0" onclick="dnPick(this)"></td>`).join('</tr>')}</tr>
+<tr><th class="r" rowspan="2">БЛЮДО</th><th class="g sep">ИТОГ</th>${blocks.map(b => `<th class="g sep" colspan="${b[1].length}">${b[0]}</th>`).join('')}</tr>
+<tr><th class="v sep"><span>${g.home ? 'выбор' : 'выбор'}</span></th>${cols.map(c => `<th class="v${c.sep}" title="${c.n}"><span>${c.n}</span></th>`).join('')}</tr>
+${g.res.map((x, i) => `<tr><th class="r" title="${x.r.name}">${x.r.name}</th><td class="lgp-c dn-p sep" data-i="${i}" data-s="0" onclick="dnPick(this)"></td>${cols.map((c, k) => `<td class="lgp-c dn-c${c.sep}" data-i="${i}" data-k="${k}" data-s="0" onclick="dnTap(this)"></td>`).join('')}`).join('</tr>')}</tr>
 </table></div>
-<div class="lgp-hr"><div class="lgp-h">Тап: ✓ → ✕ → ○ → пусто. Блюда — в последнем столбце. Условие можно вычеркнуть.</div><button class="lgp-fsb" onclick="lgpFs()">⛶ На весь экран</button></div>
+<div class="lgp-hr"><div class="lgp-h">Тап: ✓ → ✕ → ○ → пусто. Блюда — в столбце «ИТОГ». Условие можно вычеркнуть.</div><button class="lgp-fsb" onclick="lgpFs()">⛶ На весь экран</button></div>
 <div class="lgp-res" id="lgp-res" style="display:none"></div>
 <div class="lgp-bb"><button class="opt lgp-b" id="dn-check" onclick="dnCheck()">Проверить</button><button class="opt lgp-b" id="dn-redo" onclick="dnRedo()" style="display:none">↻ Решить заново</button><button class="opt lgp-b" id="lgp-next" onclick="lgpNext()" style="display:none">Далее →</button></div></div></div>`;
   }
@@ -272,7 +273,7 @@ ${g.res.map((x, i) => `<tr><th class="r" title="${x.r.name}">${x.r.name}</th>${c
     if (!picks.length) {
       const rs = document.getElementById('lgp-res');
       rs.style.display = ''; rs.className = 'lgp-res bad';
-      rs.textContent = 'Сначала отметьте блюда в последнем столбце: тап по ячейке → ✓';
+      rs.textContent = 'Сначала отметьте блюда в столбце «ИТОГ»: тап по ячейке → ✓';
       return;
     }
     const t = STATE.curTask, g = t.dn, S = picks.map(e => +e.dataset.i), p = g.plan(S);
@@ -458,7 +459,12 @@ ${g.res.map((x, i) => `<tr><th class="r" title="${x.r.name}">${x.r.name}</th>${c
 .lgp.dn.fs>:first-child{flex:0 0 34%;overflow-y:auto}
 .lgp.dn.fs>:last-child{flex:1 1 66%;max-width:none}
 @media(max-width:900px){
-.lgp.dn .lgp-c{height:2.6em}
+.lgp.dn .lgp-c{height:2.6em;min-width:52px}
+.lgp.dn .lgp-t .v{min-width:52px}
+.lgp.dn .lgp-t{width:max-content}
+.lgp.dn .lgp-t .v span{width:50px;-webkit-line-clamp:4;font-size:11px;overflow-wrap:anywhere}
+.modal:has(.lgp) .modal-foot{position:sticky;bottom:0;z-index:10;background:var(--bg)}
+.lgp.dn .lgp-t .r{white-space:normal;line-height:1.2;overflow-wrap:anywhere;width:8.5em;max-width:8.5em;min-width:8.5em}
 .lgp.dn>:first-child{flex:1 1 100%}
 .lgp.dn>:last-child{flex:1 1 100%;max-width:100%}
 .lgp.dn.fs{flex-direction:column;flex-wrap:nowrap}
